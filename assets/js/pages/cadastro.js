@@ -9,12 +9,12 @@
  * 4. Faz login automático e redireciona para a página inicial.
  */
 
-document.addEventListener('DOMContentLoaded', async () => {
+document.addEventListener('DOMContentLoaded', () => {
   // Ativa o olho para mostrar/esconder senha nos dois campos
   Furia.setupPasswordToggle();
 
   // Se já estiver logado, redireciona
-  const user = await Furia.restoreSession();
+  const user = Furia.getUser();
   if (user) {
     window.location.replace(user.role === 'admin' ? './admin/index.html' : './inicial/index.html');
     return;
@@ -43,8 +43,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
-    if (password.length < 8) {
-      mostrarMensagem('A senha deve ter no mínimo 8 caracteres.');
+    if (password.length < 6) {
+      mostrarMensagem('A senha deve ter no mínimo 6 caracteres.');
       return;
     }
 

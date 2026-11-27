@@ -9,7 +9,7 @@
  * 4. Salva a sessão e entra na conta (admin vai para /admin, outros para /inicial).
  */
 
-document.addEventListener('DOMContentLoaded', async () => {
+document.addEventListener('DOMContentLoaded', () => {
   // Ativa o olho para mostrar/esconder senha
   Furia.setupPasswordToggle();
 
@@ -20,7 +20,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // Se já estiver logado, redireciona imediatamente
-  const user = await Furia.restoreSession();
+  const user = Furia.getUser();
   if (user) {
     window.location.replace(getRedirectUrl(user.role));
     return;

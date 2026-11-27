@@ -9,9 +9,9 @@
  * 4. Salva as alterações no banco Supabase e atualiza a sessão local.
  */
 
-document.addEventListener('DOMContentLoaded', async () => {
+document.addEventListener('DOMContentLoaded', () => {
   // Protege a página
-  if (!await Furia.requireAuth()) return;
+  if (!Furia.requireAuth()) return;
   Furia.initMenu();
 
   const user = Furia.getUser();
@@ -37,11 +37,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (nomeInput) nomeInput.value = dados.name || dados.nome || '';
     if (emailInput) emailInput.value = dados.email || '';
     if (departmentInput) departmentInput.value = dados.department || 'Geral';
-    if (roleInput) roleInput.value = dados.role === 'admin' ? 'Administrador' : 'Funcionário';
+    const roleLabel = dados.role === 'admin'
+      ? 'Administrador'
+      : (dados.role === 'tecnico' ? 'Técnico de Suporte' : 'Funcionário');
+    if (roleInput) roleInput.value = roleLabel;
 
     if (nomeExibido) nomeExibido.textContent = dados.name || dados.nome || 'Colaborador';
     if (emailExibido) emailExibido.textContent = dados.email || '';
-    if (cargoExibido) cargoExibido.textContent = dados.role === 'admin' ? 'Administrador' : 'Funcionário';
+    if (cargoExibido) cargoExibido.textContent = roleLabel;
 
     if (avatarEl) {
       const letra = (dados.name || dados.nome || 'U').trim().charAt(0).toUpperCase();
@@ -124,46 +127,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   carregarDados();
-  const passwordForm = document.getElementById('passwordForm');
-  passwordForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const button = passwordForm.querySelector('button[type="submit"]');
-    const status = document.getElementById('passwordStatus');
-    button.disabled = true;
-    try {
-      const result = await Furia.api('/auth/password', 'POST', {
-        currentPassword: document.getElementById('currentPassword').value,
-        newPassword: document.getElementById('newPassword').value,
-        remember: Boolean(localStorage.getItem('furia_user'))
-      });
-      passwordForm.reset(); status.textContent = result.message;
-    } catch (err) { status.textContent = err.message; }
-    finally { button.disabled = false; }
-  });
-  const linkButton = document.getElementById('telegramLink');
-  const unlinkButton = document.getElementById('telegramUnlink');
-  const telegramStatus = document.getElementById('telegramStatus');
-  const connectUrl = document.getElementById('telegramConnectUrl');
-  async function loadTelegram() {
-    try {
-      const result = await Furia.api('/telegram/link');
-      telegramStatus.textContent = result.available ? (result.linked ? 'Conta vinculada. Use /chamado no bot.' : 'Vincule sua conta para abrir chamados pelo bot.') : 'O bot ainda não está disponível.';
-      linkButton.hidden = !result.available || result.linked;
-      unlinkButton.hidden = !result.linked;
-    } catch { telegramStatus.textContent = 'Não foi possível consultar a integração agora.'; }
-  }
-  linkButton.addEventListener('click', async () => {
-    linkButton.disabled = true;
-    try { const result = await Furia.api('/telegram/link', 'POST', {}); connectUrl.href = result.url; connectUrl.hidden = false; }
-    catch (err) { telegramStatus.textContent = err.message; }
-    finally { linkButton.disabled = false; }
-  });
-  unlinkButton.addEventListener('click', async () => {
-    if (!confirm('Desvincular sua conta do Telegram?')) return;
-    try { await Furia.api('/telegram/link', 'DELETE'); connectUrl.hidden = true; await loadTelegram(); }
-    catch (err) { telegramStatus.textContent = err.message; }
-  });
-  await loadTelegram();
-  window.addEventListener('focus', loadTelegram);
 });
 

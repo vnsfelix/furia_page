@@ -9,9 +9,9 @@
  * 4. Permite filtrar em tempo real por status (Todos, Recebido, Em andamento, Concluído).
  */
 
-document.addEventListener('DOMContentLoaded', async () => {
+document.addEventListener('DOMContentLoaded', () => {
   // Protege a página
-  if (!await Furia.requireAuth()) return;
+  if (!Furia.requireAuth()) return;
   Furia.initMenu();
 
   const user = Furia.getUser();
@@ -132,10 +132,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   });
 
-  await carregarChamados();
-  Furia.watch(async () => {
-    const endpoint = user.role === 'admin' ? '/tickets' : '/tickets/user/' + encodeURIComponent(user.id);
-    chamados = await Furia.api(endpoint); renderizarChamados();
-  });
+  carregarChamados();
 });
 

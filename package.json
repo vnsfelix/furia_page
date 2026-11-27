@@ -1,18 +1,15 @@
 {
   "name": "furia-helpdesk",
-  "version": "2.1.0",
+  "version": "2.0.0",
   "description": "Central de Atendimento e Helpdesk - Equipe FURIA Esports",
   "type": "module",
   "main": "backend/server.js",
   "scripts": {
     "start": "node backend/server.js",
-    "dev": "node --watch backend/server.js",
-    "test": "node --test tests/*.test.js",
-    "test:browser": "node scripts/test-browser.mjs",
-    "audit:sqlite": "node scripts/audit-sqlite.mjs"
+    "dev": "node --watch backend/server.js"
   },
   "engines": {
-    "node": "24.x"
+    "node": ">=22.5"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",

@@ -126,17 +126,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Função para enviar notificação para o Telegram
   function notificarNovoChamadoTelegram(id, nome, titulo, urgencia, categoria) {
-    const token = '9165048331:AAEDm29bmRsvERxXbKPbTO7K91yB1o8XnA0'; 
-    const chatId = '-5397870012'; 
-    
-    // Formatação da mensagem
+    const token = '9165048331:AAEDm29bmRsvERxXbKPbTO7K91yB1o8XnA0';
+    const chatId = '-5397870012';
+
     const msg = `🚨 *NOVO PROBLEMA RELATADO*\n\n🎫 *Chamado:* #${id}\n👤 *Usuário:* ${nome}\n📌 *Assunto:* ${titulo}\n📂 *Categoria:* ${categoria}\n⚠️ *Urgência:* ${urgencia.toUpperCase()}`;
-    
-    fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+
+    return fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST',
-      headers: {'Content-Type': 'application/json'},
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ chat_id: chatId, text: msg, parse_mode: 'Markdown' })
-    }).catch(err => console.error("Erro ao enviar notificação para o Telegram:", err));
+    }).catch((err) => console.error('Erro ao enviar notificação para o Telegram:', err));
   }
 
   form.addEventListener('submit', async (e) => {
@@ -174,8 +173,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const res = await Furia.api('/tickets', 'POST', ticketData);
 
-      // --- DISPARA A NOTIFICAÇÃO PARA O TELEGRAM AQUI ---
-      notificarNovoChamadoTelegram(res.ticket.id, currentUser.name, titulo, urgencia, categoria);
+      // Envia a notificação para o grupo do Telegram antes de redirecionar
+      await notificarNovoChamadoTelegram(res.ticket.id, currentUser.name, titulo, urgencia, categoria);
 
       // Redireciona para a tela de confirmação com o ID gerado
       window.location.href = `../enviados/index.html?id=${res.ticket.id}`;

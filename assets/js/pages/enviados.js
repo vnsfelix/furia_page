@@ -7,9 +7,9 @@
  * 2. Lê o parâmetro ?id=... da URL para exibir o código do chamado enviado.
  */
 
-document.addEventListener('DOMContentLoaded', async () => {
+document.addEventListener('DOMContentLoaded', () => {
   // Protege a página
-  if (!await Furia.requireAuth()) return;
+  if (!Furia.requireAuth()) return;
   Furia.initMenu();
 
   // Obtém o ID do chamado gerado da URL

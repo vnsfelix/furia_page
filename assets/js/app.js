@@ -2,22 +2,20 @@
  * ==============================================================================
  * FURIA Helpdesk - Utilitários Compartilhados (assets/js/app.js)
  * ==============================================================================
- * Este arquivo reúne as funções essenciais compartilhadas por todas as páginas:
- * 1. Comunicação com a API do Backend (Supabase / Vercel Serverless).
- * 2. Gestão simples da sessão do usuário ativo.
- * 3. Controle do menu do avatar e visualização de senha (olho aberto/fechado).
- * 4. Visualização de anexos/imagens em modal com download e tela cheia.
+ * Funções usadas por todas as páginas:
+ * 1. Comunicação com a API do Backend (Express + Supabase / SQLite).
+ * 2. Controle simples da sessão do usuário no navegador.
+ * 3. Menu do usuário, visualização de senha e modal de imagens anexadas.
  */
 
 const Furia = {
-  // Endereço base da API backend (detecta automaticamente localhost:3000 ou Vercel /api)
+  // Endereço base da API (usa /api quando servido pelo backend ou na Vercel)
   apiUrl: (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
     ? (window.location.port === '3000' ? '/api' : 'http://localhost:3000/api')
     : '/api',
 
   // ----------------------------------------------------------------------------
   // SESSÃO DO USUÁRIO
-  // Mantemos APENAS a sessão do usuário conectado (NUNCA lista de outros usuários)
   // ----------------------------------------------------------------------------
   getUser() {
     try {
@@ -35,57 +33,33 @@ const Furia = {
     (remember ? localStorage : sessionStorage).setItem('furia_user', JSON.stringify(user));
   },
 
-  async restoreSession() {
-    try {
-      const result = await this.api('/auth/me');
-      this.setUser(result.user);
-      return result.user;
-    } catch {
-      sessionStorage.removeItem('furia_user');
-      localStorage.removeItem('furia_user');
-      return null;
-    }
-  },
-
-  async logout() {
-    try { await this.api('/auth/logout', 'POST', {}); }
-    catch (err) { window.alert(err.message); return; }
+  logout() {
     sessionStorage.removeItem('furia_user');
     localStorage.removeItem('furia_user');
     window.location.href = this.getRootPath() + 'index.html';
   },
 
-  async requireAuth(allowedRole = null) {
-    const user = await this.restoreSession();
+  requireAuth(allowedRole = null) {
+    const user = this.getUser();
     const root = this.getRootPath();
-    if (!user) { window.location.replace(root + 'index.html?unauthorized=1'); return false; }
-    const allowed = Array.isArray(allowedRole) ? allowedRole : [allowedRole];
-    if (allowedRole && !allowed.includes(user.role)) { window.location.replace(root + 'inicial/index.html?forbidden=1'); return false; }
+
+    if (!user) {
+      window.location.replace(root + 'index.html?unauthorized=1');
+      return false;
+    }
+
+    if (allowedRole) {
+      const allowed = Array.isArray(allowedRole) ? allowedRole : [allowedRole];
+      if (!allowed.includes(user.role)) {
+        window.location.replace(root + 'inicial/index.html?forbidden=1');
+        return false;
+      }
+    }
+
     return true;
   },
 
-  watch(refresh) {
-    let busy = false;
-    let stopped = false;
-    let failures = 0;
-    let timer;
-    const tick = async () => {
-      clearTimeout(timer);
-      if (stopped) return;
-      if (!busy && !document.hidden && !['SELECT', 'INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
-        busy = true;
-        try { await refresh(); failures = 0; } catch { failures = Math.min(failures + 1, 3); }
-        finally { busy = false; }
-      }
-      timer = setTimeout(tick, 15000 * (2 ** failures));
-    };
-    timer = setTimeout(tick, 15000);
-    const visible = () => { if (!document.hidden && !busy) tick(); };
-    document.addEventListener('visibilitychange', visible);
-    window.addEventListener('pagehide', () => { stopped = true; clearTimeout(timer); document.removeEventListener('visibilitychange', visible); }, { once: true });
-  },
-
-  // Retorna o caminho relativo correto até a raiz do site
+  // Retorna o caminho relativo até a raiz do site
   getRootPath() {
     const p = window.location.pathname.replace(/\\/g, '/').toLowerCase();
     const subfolders = ['/admin', '/tecnico', '/inicial', '/chamados', '/conta', '/presencial', '/problemas', '/enviados', '/errado'];
@@ -98,13 +72,12 @@ const Furia = {
   },
 
   // ----------------------------------------------------------------------------
-  // COMUNICAÇÃO COM O BANCO DE DADOS (API REST -> Supabase)
+  // COMUNICAÇÃO COM A API REST
   // ----------------------------------------------------------------------------
   async api(endpoint, method = 'GET', data = null) {
     const url = `${this.apiUrl}${endpoint}`;
     const options = {
       method,
-      credentials: 'include',
       headers: { 'Content-Type': 'application/json' }
     };
 
@@ -115,8 +88,8 @@ const Furia = {
     let response;
     try {
       response = await fetch(url, options);
-    } catch (networkError) {
-      throw new Error('Servidor backend offline. Abra o terminal na pasta backend e execute: npm start');
+    } catch {
+      throw new Error('Servidor offline. Inicie o backend com: npm start');
     }
 
     let result = null;
@@ -127,10 +100,6 @@ const Furia = {
     }
 
     if (!response.ok) {
-      if (response.status === 401 && !endpoint.startsWith('/auth/')) {
-        sessionStorage.removeItem('furia_user'); localStorage.removeItem('furia_user');
-        window.location.replace(this.getRootPath() + 'index.html?unauthorized=1');
-      }
       const msg = (result && (result.error || result.message)) || `Erro na requisição (${response.status})`;
       throw new Error(msg);
     }
@@ -139,7 +108,7 @@ const Furia = {
   },
 
   // ----------------------------------------------------------------------------
-  // HELPERS DE INTERFACE (Menu do Avatar, Olho da Senha, Formatação, Modais)
+  // INTERFACE (Menu, Olho da Senha, Datas, Escape XSS e Anexos)
   // ----------------------------------------------------------------------------
   initMenu() {
     const btn = document.getElementById('iconeUsuario');
@@ -154,9 +123,7 @@ const Furia = {
       const isAdmin = user.role === 'admin';
       const isTecnico = user.role === 'tecnico' || isAdmin;
 
-      // Monta os links do menu de forma consistente e sem duplicidades
       const items = [];
-
       if (isAdmin) {
         items.push(`<li><a href="${root}admin/index.html">👑 Painel Admin</a></li>`);
       }
@@ -171,7 +138,6 @@ const Furia = {
 
       menuList.innerHTML = items.join('');
 
-      // Cabeçalho do usuário no menu suspenso
       if (!menu.querySelector('.user-menu-header')) {
         const header = document.createElement('div');
         header.className = 'user-menu-header';
@@ -196,7 +162,6 @@ const Furia = {
       }
     });
 
-    // Links de logout
     document.querySelectorAll('.logout a, [data-action="logout"]').forEach((link) => {
       link.addEventListener('click', (e) => {
         e.preventDefault();
@@ -247,66 +212,52 @@ const Furia = {
   },
 
   // ----------------------------------------------------------------------------
-  // GESTÃO E VISUALIZAÇÃO DE ANEXOS / IMAGENS
+  // ANEXOS E IMAGENS
   // ----------------------------------------------------------------------------
-  attachmentUrl(value) {
-    return typeof value === 'string' && value.startsWith('/api/') ? this.apiUrl + value.slice(4) : value;
-  },
   parseAttachment(anexo) {
     if (!anexo) return null;
+
     if (typeof anexo === 'object') {
-      const url = this.attachmentUrl(anexo.data || anexo.url || null);
-      const isImg = !!(anexo.type && anexo.type.startsWith('image/')) || !!(url && url.startsWith('data:image'));
-      return {
-        name: anexo.name || 'Anexo',
-        url,
-        isImage: isImg
-      };
+      const url = anexo.data || anexo.url || null;
+      const isImage = !!(anexo.type && anexo.type.startsWith('image/')) || !!(url && url.startsWith('data:image'));
+      return { name: anexo.name || 'Anexo', url, isImage };
     }
+
     const str = String(anexo).trim();
     if (str.startsWith('{')) {
       try {
         const obj = JSON.parse(str);
-        const url = this.attachmentUrl(obj.data || obj.url || null);
-        const isImg = !!(obj.type && obj.type.startsWith('image/')) || !!(url && url.startsWith('data:image'));
-        return {
-          name: obj.name || 'Anexo',
-          url,
-          isImage: isImg
-        };
+        const url = obj.data || obj.url || null;
+        const isImage = !!(obj.type && obj.type.startsWith('image/')) || !!(url && url.startsWith('data:image'));
+        return { name: obj.name || 'Anexo', url, isImage };
       } catch {}
     }
+
     if (str.startsWith('data:image')) {
-      return {
-        name: 'Imagem anexada',
-        url: str,
-        isImage: true
-      };
+      return { name: 'Imagem anexada', url: str, isImage: true };
     }
-    return {
-      name: str,
-      url: null,
-      isImage: false
-    };
+
+    return { name: str, url: null, isImage: false };
   },
 
   showAttachment(attachment, title, author) {
-    if (!attachment?.url) return;
-    if (attachment.isImage) return this.showImageModal(attachment.url, title, author);
-    if (attachment.url.startsWith(this.apiUrl + '/tickets/')) {
-      const link = document.createElement('a'); link.href = attachment.url;
-      link.target = '_blank'; link.rel = 'noopener noreferrer'; link.click();
+    if (!attachment || !attachment.url) return;
+    if (attachment.isImage) {
+      this.showImageModal(attachment.url, title, author);
+      return;
     }
+    const link = document.createElement('a');
+    link.href = attachment.url;
+    link.download = attachment.name || 'anexo';
+    link.click();
   },
 
   showImageModal(imageUrl, title = 'Imagem do Chamado', author = '') {
     if (!imageUrl || typeof imageUrl !== 'string') return;
     const cleanUrl = imageUrl.trim();
-    const isSafe = /^data:image\/(png|jpeg|gif|webp);base64,/i.test(cleanUrl) || /^https?:\/\//i.test(cleanUrl) || cleanUrl.startsWith('../') || cleanUrl.startsWith('./') || cleanUrl.startsWith('/');
-    if (!isSafe) {
-      console.warn('URL bloqueada por segurança:', cleanUrl);
-      return;
-    }
+    const isSafe = /^data:image\/(png|jpeg|gif|webp);base64,/i.test(cleanUrl) || /^https?:\/\//i.test(cleanUrl) || cleanUrl.startsWith('/');
+    if (!isSafe) return;
+
     const safeUrl = this.escape(cleanUrl);
     const existing = document.getElementById('furiaImageModal');
     if (existing) existing.remove();
@@ -336,9 +287,6 @@ const Furia = {
           <a href="${safeUrl}" download="furia-chamado-anexo.png" class="btn btn-secondary btn-sm">
             ⬇️ Baixar Imagem
           </a>
-          <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
-            ↗️ Abrir em Nova Aba
-          </a>
           <button type="button" class="btn btn-sm image-modal-close-btn">Fechar</button>
         </footer>
       </div>
@@ -347,10 +295,7 @@ const Furia = {
     document.body.appendChild(modal);
     document.body.style.overflow = 'hidden';
 
-    // Animação de entrada
-    requestAnimationFrame(() => {
-      modal.classList.add('active');
-    });
+    requestAnimationFrame(() => modal.classList.add('active'));
 
     const closeModal = () => {
       modal.classList.remove('active');
@@ -369,11 +314,9 @@ const Furia = {
     modal.querySelectorAll('.image-modal-close, .image-modal-close-btn').forEach((b) => {
       b.addEventListener('click', closeModal);
     });
-
     modal.addEventListener('click', (e) => {
       if (e.target === modal) closeModal();
     });
-
     document.addEventListener('keydown', onKeyDown);
   }
 };

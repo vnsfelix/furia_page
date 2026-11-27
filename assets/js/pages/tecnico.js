@@ -11,9 +11,9 @@
  * 6. NÃO possui controle de adicionar, remover ou modificar usuários.
  */
 
-document.addEventListener('DOMContentLoaded', async () => {
+document.addEventListener('DOMContentLoaded', () => {
   // Apenas técnicos de suporte e administradores podem acessar
-  if (!await Furia.requireAuth(['tecnico', 'admin'])) return;
+  if (!Furia.requireAuth(['tecnico', 'admin'])) return;
   Furia.initMenu();
 
   const user = Furia.getUser();
@@ -249,7 +249,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }, 4500);
   }
 
-  await carregarChamados();
-  Furia.watch(async () => { chamados = await Furia.api('/tickets'); atualizarMetricas(); renderizarChamados(); });
+  carregarChamados();
 });
 

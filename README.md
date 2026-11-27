@@ -1,25 +1,39 @@
-# FURIA
+# FURIA Helpdesk
 
-HTML, JavaScript e Express, com persistência Supabase PostgreSQL e Telegram opcional.
+Sistema web de abertura e gerenciamento de chamados de suporte interno da equipe FURIA, feito com **HTML, CSS, JavaScript, Node.js (Express)** e banco de dados **Supabase (PostgreSQL)** com fallback local em **SQLite**.
 
-## Ambiente local
+## Funcionalidades
 
-Node.js 24.x. Configure `.env` conforme `.env.example`, usando chave secreta somente no servidor. O `.env` existente não foi alterado automaticamente.
+- **Login e Cadastro** de colaboradores (com senha criptografada em SHA-256).
+- **Perfis de acesso:** Funcionário, Técnico de Suporte e Administrador.
+- **Abertura de chamados:** Problemas técnicos (com anexo de imagem) e Atendimento presencial.
+- **Notificação no Telegram:** Aviso automático no grupo de suporte quando um chamado é aberto.
+- **Painel Técnico e Painel Admin:** Acompanhamento, filtros, alteração de status e gestão de usuários.
 
-- npm start: inicia o servidor em http://localhost:3000.
-- `npm test`: testes locais, sem banco externo.
-- `npm run test:browser`: Chrome/Edge real, dados em memória, sem acesso externo; requer porta 3000 livre.
-- `npm run audit:sqlite`: verifica o banco legado somente para leitura.
+## Como rodar localmente
 
-Sem credencial secreta, a API retorna 503; não existe fallback SQLite. `/api/health` verifica o processo e `/api/ready` verifica o banco e as sessões.
+1. Instale as dependências:
+   ```bash
+   npm install
+   ```
+2. *(Opcional)* Copie `.env.example` para `.env` e coloque sua `SUPABASE_URL` e `SUPABASE_KEY` para usar o banco na nuvem. Se não criar o `.env`, o projeto cria um banco SQLite local automaticamente.
+3. Inicie o servidor:
+   ```bash
+   npm start
+   ```
+4. Acesse no navegador: `http://localhost:3000`
 
-## Implantação
+## Banco de dados na nuvem (Supabase + Vercel)
 
-Nenhuma migração externa ou publicação foi realizada. As migrações SQL estão em `supabase/migrations` e exigem revisão, backup e autorização antes de executar. O arquivo `supabase_schema.sql` da raiz foi preservado e contém procedimento antigo inseguro; não utilizá-lo para produção.
+Para deixar o site sempre online na Vercel com dados salvos na nuvem:
 
-- [Diagnóstico](docs/etapa-1-diagnostico.md)
-- [Persistência e segurança](docs/etapa-2-persistencia-seguranca.md)
-- [Telegram](docs/etapa-3-telegram.md)
-- [Validação, limites e ativação](docs/validacao-e-ativacao.md)
+1. No **SQL Editor** do Supabase, execute o script [`supabase_schema.sql`](supabase_schema.sql) para criar as tabelas `users` e `tickets`.
+2. Nas configurações da **Vercel** (*Environment Variables*), adicione:
+   - `SUPABASE_URL`
+   - `SUPABASE_KEY` (ou `SUPABASE_SECRET_KEY` / `SUPABASE_SERVICE_ROLE_KEY`)
+3. Faça o deploy. O site ficará ativo usando o Supabase automaticamente.
 
-As contas existentes precisam de senhas novas antes da liberação. A identidade visual e os arquivos CSS/imagens foram preservados.
+## Contas padrão (para testes)
+
+- **Admin:** `admin@furia.gg` / `VAG2026@`
+- **Técnico:** `tecnico@furia.gg` / `TecFuria2026@`

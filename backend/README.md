@@ -1,41 +1,35 @@
-# Backend - FURIA
+# Backend - FURIA Helpdesk
 
-Servidor Node.js 24 com Express e persistência exclusiva Supabase PostgreSQL. SQLite é apenas uma fonte legada para auditoria, sem abertura automática pela aplicação.
+Servidor **Node.js + Express** que serve o site e disponibiliza a API REST conectada ao **Supabase** (ou **SQLite** local como fallback).
 
-## Estrutura dos arquivos
+## Estrutura
 
-- `server.js`: inicialização e exportação para a Vercel.
-- `src/app.js`: rotas, sessões, autorização, origem e erros.
-- `src/config/env.js`: configuração somente no servidor.
-- `src/db/repository.js`: consultas Supabase e normalização das respostas.
-- `src/services/`: senhas, validação e entrega protegida dos anexos existentes.
-- `src/telegram/`: conversa e processamento de webhook/outbox.
+- `server.js`: configuração do Express e rotas da API REST.
+- `src/db/database.js`: conexão com o Supabase (ou SQLite local) e operações CRUD nas tabelas `users` e `tickets`.
 
 ## Rotas da API
 
-- **Autenticação:**
-  - `POST /api/auth/login` - login com e-mail e senha.
-  - `POST /api/auth/register` - cadastro de novos colaboradores.
-  - `GET /api/auth/me` - identidade verificada pela sessão.
-  - `POST /api/auth/logout` - revogação da sessão.
-  - `POST /api/auth/password` - alteração de senha com revogação das sessões anteriores.
+### Status
+- `GET /api/health` — verifica se o servidor e o banco estão online.
 
-- **Chamados:**
-  - `GET /api/tickets` - lista autorizada: próprios para funcionário, todos para técnico/admin.
-  - `GET /api/tickets/user/:userId` - busca os chamados de um usuário específico.
-  - `POST /api/tickets` - abertura de novo chamado.
-  - `PUT /api/tickets/:id/status` - alteração do status do chamado.
-  - `DELETE /api/tickets/:id` - exclusão de chamado.
-  - `GET /api/tickets/:id/attachment` - entrega do anexo após verificar a propriedade/perfil.
+### Autenticação
+- `POST /api/auth/login` — login com e-mail e senha.
+- `POST /api/auth/register` — cadastro de novo colaborador.
 
-- **Usuários:**
-  - `GET /api/users` - lista os colaboradores.
-  - `POST /api/users` - cadastro de colaborador pelo painel admin.
-  - `PUT /api/users/:id` - altera perfil ou setor.
-  - `DELETE /api/users/:id` - remove usuário.
+### Chamados
+- `GET /api/tickets` — lista todos os chamados (aceita `?status=...`).
+- `GET /api/tickets/user/:userId` — lista os chamados de um usuário.
+- `GET /api/tickets/:id` — busca um chamado pelo ID.
+- `POST /api/tickets` — registra um novo chamado.
+- `PUT /api/tickets/:id/status` — altera o status (`Recebido`, `Em andamento`, `Concluído`).
+- `PUT /api/tickets/:id` — atualiza dados de um chamado.
+- `DELETE /api/tickets/:id` — exclui um chamado.
 
-## Banco de dados
-
-As migrações preparadas estão em `supabase/migrations`. Nenhuma é executada pelo servidor. Nunca usar chave pública como credencial administrativa. Consulte [validação e ativação](../docs/validacao-e-ativacao.md) antes de configurar ou publicar.
-
-Telegram: `POST /api/telegram/webhook` exige segredo do webhook; `/api/telegram/link` exige sessão do site; `GET /api/internal/telegram-delivery` exige CRON_SECRET. Nenhuma inscrição de webhook é feita automaticamente.
+### Usuários
+- `GET /api/users` — lista todos os usuários (aceita `?role=...`).
+- `GET /api/tecnicos` — lista apenas técnicos.
+- `GET /api/clientes` — lista apenas funcionários.
+- `GET /api/users/:id` — busca um usuário pelo ID.
+- `POST /api/users` — cadastra novo usuário pelo painel admin.
+- `PUT /api/users/:id` — atualiza nome, setor ou perfil.
+- `DELETE /api/users/:id` — remove um usuário.

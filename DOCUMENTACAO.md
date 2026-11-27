@@ -1,6 +1,6 @@
 # Documentação do Projeto
 
-Visão geral da estrutura de pastas, páginas e banco de dados.
+Visão geral simples da estrutura de pastas, páginas e banco de dados.
 
 ## Estrutura das páginas
 
@@ -21,18 +21,14 @@ Cada tela tem seu HTML e seus respectivos arquivos de script e estilo em `assets
 | Erro / Não Enviado | `errado/index.html`     | `assets/js/pages/errado.js`     | `assets/css/pages/errado.css`      |
 
 Arquivos compartilhados por todas as telas:
-- `assets/js/app.js`: utilitários comuns (sessão, controle do menu e chamadas da API).
-- `assets/css/base.css` e `assets/css/components.css`: temas, variáveis e componentes visuais.
+- `assets/js/app.js`: sessão do usuário, menu do topo, chamadas da API (`fetch`) e visualização de imagens.
+- `assets/css/base.css` e `assets/css/components.css`: cores, fontes e componentes visuais.
 
-## Banco de dados e backend atual
+## Banco de dados e backend
 
-O runtime utiliza Supabase PostgreSQL. O arquivo `backend/database.sqlite` foi preservado como fonte legada e não é utilizado como fallback. As tabelas principais continuam sendo:
+O backend em `backend/` usa **Node.js + Express** e apenas **2 tabelas** definidas em `supabase_schema.sql`:
 
-- **users:** dados dos usuários (nome, e-mail, senha criptografada e cargo: admin, tecnico ou funcionario).
-- **tickets:** todos os chamados abertos (título, descrição, tipo, urgência, anexo e status).
+- **`users`**: `id`, `nome`, `email`, `senha` (hash SHA-256), `role` (`admin`, `tecnico` ou `funcionario`), `department`, `created_at`.
+- **`tickets`**: `id`, `user_id`, `user_name`, `user_email`, `tipo`, `titulo`, `categoria`, `local`, `tiposervico`, `descricao`, `urgencia`, `anexo`, `status`, `created_at`.
 
-As migrações versionadas em `supabase/migrations` acrescentam sessões, limites de requisições, geração de protocolos e integração Telegram. Elas não foram aplicadas externamente. O backend não executa migrações no início.
-
-`backend/src/app.js` aplica autenticação e permissões; `src/db/repository.js` acessa o Supabase; `src/telegram` implementa o bot. O frontend consulta identidade e listas pela API e mantém dados públicos do usuário apenas como cache de apresentação.
-
-Consulte os [resultados de validação e pendências de ativação](docs/validacao-e-ativacao.md). O SQL antigo da raiz foi preservado por conter alterações anteriores do usuário e não deve ser usado para ativação.
+Quando as variáveis `SUPABASE_URL` e `SUPABASE_KEY` estão configuradas (no `.env` ou na Vercel), os dados ficam salvos no **Supabase (PostgreSQL)**. Sem essas variáveis localmente, o sistema usa **SQLite** automaticamente para facilitar testes offline.

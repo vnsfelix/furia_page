@@ -10,9 +10,9 @@
  * 5. Permite editar o setor e perfil de usuários e cadastrar novos colaboradores.
  */
 
-document.addEventListener('DOMContentLoaded', async () => {
+document.addEventListener('DOMContentLoaded', () => {
   // Exclusivo para perfil Administrador
-  if (!await Furia.requireAuth('admin')) return;
+  if (!Furia.requireAuth('admin')) return;
   Furia.initMenu();
 
   const admin = Furia.getUser();
@@ -265,6 +265,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
       }
 
+      if (!password || password.length < 6) {
+        mostrarMensagem(userMsgEl, 'Informe uma senha inicial com pelo menos 6 caracteres.', true);
+        return;
+      }
+
       try {
         if (submitBtn) submitBtn.disabled = true;
 
@@ -299,7 +304,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     setTimeout(() => { el.style.display = 'none'; }, 4500);
   }
 
-  await carregarDados();
-  Furia.watch(async () => { chamados = await Furia.api('/tickets'); atualizarMetricas(); renderizarChamados(); });
+  carregarDados();
 });
 

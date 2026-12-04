@@ -1,13 +1,4 @@
-/**
- * ==============================================================================
- * FURIA Helpdesk - Script de Cadastro (assets/js/pages/cadastro.js)
- * ==============================================================================
- * Lógica da tela de cadastro de novos usuários:
- * 1. Ativa botões de ver/ocultar senha.
- * 2. Valida nome, e-mail, senha e confirmação de senha.
- * 3. Envia os dados para a API (/api/auth/register), gravando direto no Supabase.
- * 4. Faz login automático e redireciona para a página inicial.
- */
+// Página de Cadastro de novos usuários
 
 document.addEventListener('DOMContentLoaded', () => {
   // Ativa o olho para mostrar/esconder senha nos dois campos

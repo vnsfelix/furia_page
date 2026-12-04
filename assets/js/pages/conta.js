@@ -1,13 +1,4 @@
-/**
- * ==============================================================================
- * FURIA Helpdesk - Minha Conta / Perfil (assets/js/pages/conta.js)
- * ==============================================================================
- * Lógica da tela de perfil do colaborador:
- * 1. Verifica autenticação e inicializa menu do usuário.
- * 2. Carrega os dados atualizados do colaborador vindos do Supabase (/api/users/:id).
- * 3. Permite alternar modo de edição (nome e setor).
- * 4. Salva as alterações no banco Supabase e atualiza a sessão local.
- */
+// Página Minha Conta (visualização e edição do perfil)
 
 document.addEventListener('DOMContentLoaded', () => {
   // Protege a página

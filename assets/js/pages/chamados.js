@@ -1,13 +1,4 @@
-/**
- * ==============================================================================
- * FURIA Helpdesk - Histórico de Chamados (assets/js/pages/chamados.js)
- * ==============================================================================
- * Lógica da visualização de chamados do colaborador:
- * 1. Verifica autenticação e inicializa menu do usuário.
- * 2. Busca da API (/api/tickets) apenas os chamados do usuário logado.
- * 3. Renderiza os cards de chamados com status, título, descrição e data.
- * 4. Permite filtrar em tempo real por status (Todos, Recebido, Em andamento, Concluído).
- */
+// Histórico de chamados do usuário logado
 
 document.addEventListener('DOMContentLoaded', () => {
   // Protege a página
@@ -76,47 +67,8 @@ document.addEventListener('DOMContentLoaded', () => {
           <span class="chamado-data">${Furia.formatDate(ticket.created_at || ticket.data)}</span>
         </div>
       `;
-      const attachmentSlot = document.createElement('div'); attachmentSlot.className = 'card-attachment-slot'; card.appendChild(attachmentSlot);
-      const anexo = Furia.parseAttachment(ticket.anexo);
-      if (anexo) {
-        const slot = card.querySelector('.card-attachment-slot');
-        if (slot) {
-          const attachBox = document.createElement('div');
-          attachBox.className = 'ticket-attachment-box';
-          attachBox.style.marginBottom = '12px';
-
-          if (anexo.url || anexo.hasData) {
-            if (anexo.isImage && anexo.url) {
-              const thumb = document.createElement('img');
-              thumb.src = anexo.url;
-              thumb.alt = anexo.name;
-              thumb.className = 'attachment-thumbnail-trigger';
-              thumb.title = 'Clique para ampliar a imagem';
-              thumb.addEventListener('click', () => {
-                Furia.openTicketAttachment(ticket.id, ticket.titulo, ticket.userName || ticket.user_name, anexo);
-              });
-              attachBox.appendChild(thumb);
-            }
-
-            const btnView = document.createElement('button');
-            btnView.type = 'button';
-            btnView.className = 'btn-attachment-preview';
-            btnView.innerHTML = `${anexo.isImage ? '🖼️ Ver Imagem Anexada' : '📎 Baixar Anexo'} <span style="font-size: 0.72rem; opacity: 0.8">(${Furia.escape(anexo.name)})</span>`;
-            btnView.addEventListener('click', () => {
-              Furia.openTicketAttachment(ticket.id, ticket.titulo, ticket.userName || ticket.user_name, anexo, btnView);
-            });
-            attachBox.appendChild(btnView);
-          } else {
-            const fileNote = document.createElement('span');
-            fileNote.className = 'text-muted';
-            fileNote.style.fontSize = '0.78rem';
-            fileNote.textContent = `📎 ${anexo.name}`;
-            attachBox.appendChild(fileNote);
-          }
-
-          slot.appendChild(attachBox);
-        }
-      }
+      const attachBox = Furia.createAttachmentBox(ticket, '🖼️ Ver Imagem Anexada');
+      if (attachBox) card.appendChild(attachBox);
 
       listContainer.appendChild(card);
     });

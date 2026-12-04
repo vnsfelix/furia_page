@@ -1,14 +1,4 @@
-/**
- * ==============================================================================
- * FURIA Helpdesk - Atendimento Presencial (assets/js/pages/presencial.js)
- * ==============================================================================
- * Lógica do formulário de solicitação de técnico presencial:
- * 1. Verifica autenticação e inicializa menu do usuário.
- * 2. Captura os campos: local, tipo de serviço, nível de urgência e descrição.
- * 3. Envia o chamado para a API (/api/tickets); a notificação ao Telegram é
- *    disparada pelo backend sem bloquear o envio.
- * 4. Redireciona para a tela de confirmação (/enviados/index.html?id=...).
- */
+// Formulário de solicitação de atendimento presencial
 
 document.addEventListener('DOMContentLoaded', () => {
   // Protege a página

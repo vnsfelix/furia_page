@@ -1,11 +1,4 @@
-/**
- * ==============================================================================
- * FURIA Helpdesk - Aviso / Erro do Sistema (assets/js/pages/errado.js)
- * ==============================================================================
- * Lógica da página de erro:
- * 1. Inicializa o menu de usuário caso esteja autenticado.
- * 2. Lê a mensagem de erro da URL (?msg=...) e exibe de forma amigável na tela.
- */
+// Página de aviso/erro do sistema
 
 document.addEventListener('DOMContentLoaded', () => {
   // Inicializa o menu caso o usuário esteja logado; caso contrário, oculta o botão de perfil

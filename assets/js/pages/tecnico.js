@@ -1,15 +1,4 @@
-/**
- * ==============================================================================
- * FURIA Helpdesk - Painel do Técnico (assets/js/pages/tecnico.js)
- * ==============================================================================
- * Lógica da visualização operacional para técnicos de suporte:
- * 1. Acesso permitido para 'tecnico' e 'admin'.
- * 2. Carrega todos os chamados abertos pelos usuários via API (/api/tickets).
- * 3. Permite busca em tempo real e filtros rápidos por status.
- * 4. Permite ao técnico alterar o status do chamado (Recebido, Em andamento, Concluído).
- * 5. Permite visualização em tela cheia e download das imagens anexadas pelo usuário.
- * 6. NÃO possui controle de adicionar, remover ou modificar usuários.
- */
+// Painel do Técnico (fila de chamados e alteração de status)
 
 document.addEventListener('DOMContentLoaded', () => {
   // Apenas técnicos de suporte e administradores podem acessar
@@ -130,41 +119,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // Anexo / Imagem do chamado
       const anexo = Furia.parseAttachment(c.anexo);
-      if (anexo) {
-        const attachBox = document.createElement('div');
-        attachBox.className = 'ticket-attachment-box';
-
-        if (anexo.url || anexo.hasData) {
-          if (anexo.isImage && anexo.url) {
-            const thumb = document.createElement('img');
-            thumb.src = anexo.url;
-            thumb.alt = anexo.name;
-            thumb.className = 'attachment-thumbnail-trigger';
-            thumb.title = 'Clique para ampliar a imagem do problema';
-            thumb.addEventListener('click', () => {
-              Furia.openTicketAttachment(c.id, c.titulo, c.userName || c.user_name, anexo);
-            });
-            attachBox.appendChild(thumb);
-          }
-
-          const btnView = document.createElement('button');
-          btnView.type = 'button';
-          btnView.className = 'btn-attachment-preview';
-          btnView.innerHTML = `${anexo.isImage ? '🖼️ Ver Imagem' : '📎 Baixar Anexo'} <span style="font-size: 0.72rem; opacity: 0.8">(${Furia.escape(anexo.name)})</span>`;
-          btnView.addEventListener('click', () => {
-            Furia.openTicketAttachment(c.id, c.titulo, c.userName || c.user_name, anexo, btnView);
-          });
-          attachBox.appendChild(btnView);
-        } else {
-          const fileNote = document.createElement('span');
-          fileNote.className = 'text-muted';
-          fileNote.style.fontSize = '0.78rem';
-          fileNote.textContent = `${anexo.name}`;
-          attachBox.appendChild(fileNote);
-        }
-
-        tdDetails.appendChild(attachBox);
-      }
+      const attachBox = Furia.createAttachmentBox(c);
+      if (attachBox) tdDetails.appendChild(attachBox);
 
       // 4. Data
       const tdDate = document.createElement('td');

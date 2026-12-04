@@ -1,13 +1,4 @@
-/**
- * ==============================================================================
- * FURIA Helpdesk - Script de Login (assets/js/pages/login.js)
- * ==============================================================================
- * Lógica da tela de login:
- * 1. Inicializa o botão de alternar visualização de senha (olho aberto/fechado).
- * 2. Se o usuário já estiver logado, redireciona automaticamente.
- * 3. Envia o e-mail e senha digitados para a API (/api/auth/login).
- * 4. Salva a sessão e entra na conta (admin vai para /admin, outros para /inicial).
- */
+// Página de Login
 
 document.addEventListener('DOMContentLoaded', () => {
   // Ativa o olho para mostrar/esconder senha

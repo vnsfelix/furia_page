@@ -1,12 +1,4 @@
-/**
- * ==============================================================================
- * FURIA Helpdesk - Script da Página Inicial (assets/js/pages/inicial.js)
- * ==============================================================================
- * Lógica da página inicial:
- * 1. Verifica se o usuário está logado (se não estiver, manda pro login).
- * 2. Ativa o menu do avatar.
- * 3. Exibe o primeiro nome do colaborador na mensagem de boas-vindas.
- */
+// Página Inicial (saudação e aviso de permissão)
 
 document.addEventListener('DOMContentLoaded', () => {
   // Protege a página: só entra quem estiver logado

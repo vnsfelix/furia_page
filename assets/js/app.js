@@ -1,12 +1,4 @@
-/**
- * ==============================================================================
- * FURIA Helpdesk - Utilitários Compartilhados (assets/js/app.js)
- * ==============================================================================
- * Funções usadas por todas as páginas:
- * 1. Comunicação com a API do Backend (Express + Supabase / SQLite).
- * 2. Controle simples da sessão do usuário no navegador.
- * 3. Menu do usuário, visualização de senha e modal de imagens anexadas.
- */
+// Funções compartilhadas por todas as páginas (sessão, API, menu e anexos)
 
 const Furia = {
   // Endereço base da API (usa /api quando servido pelo backend ou na Vercel)
@@ -247,35 +239,60 @@ const Furia = {
   // ----------------------------------------------------------------------------
   // ANEXOS E IMAGENS
   // ----------------------------------------------------------------------------
-  _attachmentCache: new Map(),
+  anexosCache: {},
 
   parseAttachment(anexo) {
     if (!anexo) return null;
+    let obj = anexo;
 
-    if (typeof anexo === 'object') {
-      const url = anexo.data || anexo.url || null;
-      const isImage = typeof anexo.isImage === 'boolean'
-        ? anexo.isImage
-        : !!(anexo.type && anexo.type.startsWith('image/')) || !!(url && url.startsWith('data:image'));
-      const hasData = typeof anexo.hasData === 'boolean' ? anexo.hasData : Boolean(url);
-      return { name: anexo.name || 'Anexo', url, isImage, hasData };
-    }
-
-    const str = String(anexo).trim();
-    if (str.startsWith('{')) {
+    if (typeof anexo === 'string') {
+      const str = anexo.trim();
+      if (!str) return null;
+      if (str.startsWith('data:image')) {
+        return { name: 'Imagem anexada', url: str, isImage: true, hasData: true };
+      }
       try {
-        const obj = JSON.parse(str);
-        const url = obj.data || obj.url || null;
-        const isImage = !!(obj.type && obj.type.startsWith('image/')) || !!(url && url.startsWith('data:image'));
-        return { name: obj.name || 'Anexo', url, isImage, hasData: Boolean(url) };
-      } catch {}
+        obj = JSON.parse(str);
+      } catch {
+        return { name: str, url: null, isImage: false, hasData: false };
+      }
     }
 
-    if (str.startsWith('data:image')) {
-      return { name: 'Imagem anexada', url: str, isImage: true, hasData: true };
+    const url = obj.data || obj.url || null;
+    const isImage = typeof obj.isImage === 'boolean'
+      ? obj.isImage
+      : Boolean(obj.type && obj.type.startsWith('image/')) || Boolean(url && url.startsWith('data:image'));
+    const hasData = typeof obj.hasData === 'boolean' ? obj.hasData : Boolean(url);
+    return { name: obj.name || 'Anexo', url, isImage, hasData };
+  },
+
+  // Cria o bloco de botão para visualizar ou baixar o anexo de um chamado
+  createAttachmentBox(ticket, buttonLabelImage = '🖼️ Ver Imagem') {
+    const anexo = this.parseAttachment(ticket.anexo);
+    if (!anexo) return null;
+
+    const box = document.createElement('div');
+    box.className = 'ticket-attachment-box';
+    const author = ticket.userName || ticket.user_name || '';
+
+    if (anexo.url || anexo.hasData) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-attachment-preview';
+      btn.innerHTML = `${anexo.isImage ? buttonLabelImage : '📎 Baixar Anexo'} <span style="font-size: 0.72rem; opacity: 0.8">(${this.escape(anexo.name)})</span>`;
+      btn.addEventListener('click', () => {
+        this.openTicketAttachment(ticket.id, ticket.titulo, author, anexo, btn);
+      });
+      box.appendChild(btn);
+    } else {
+      const note = document.createElement('span');
+      note.className = 'text-muted';
+      note.style.fontSize = '0.78rem';
+      note.textContent = `📎 ${anexo.name}`;
+      box.appendChild(note);
     }
 
-    return { name: str, url: null, isImage: false, hasData: false };
+    return box;
   },
 
   async openTicketAttachment(ticketId, title, author, currentAttachment = null, triggerBtn = null) {
@@ -284,13 +301,12 @@ const Furia = {
       return;
     }
 
-    const cached = this._attachmentCache.get(ticketId);
-    if (cached && cached.url) {
-      this.showAttachment(cached, title, author);
+    if (this.anexosCache[ticketId]) {
+      this.showAttachment(this.anexosCache[ticketId], title, author);
       return;
     }
 
-    const originalText = triggerBtn ? triggerBtn.innerHTML : null;
+    const originalHtml = triggerBtn ? triggerBtn.innerHTML : null;
     try {
       if (triggerBtn) {
         triggerBtn.disabled = true;
@@ -299,7 +315,7 @@ const Furia = {
       const fullTicket = await this.api(`/tickets/${encodeURIComponent(ticketId)}`);
       const parsed = this.parseAttachment(fullTicket && fullTicket.anexo);
       if (parsed && parsed.url) {
-        this._attachmentCache.set(ticketId, parsed);
+        this.anexosCache[ticketId] = parsed;
         this.showAttachment(parsed, title, author);
       } else {
         alert('Não foi possível carregar o arquivo anexado deste chamado.');
@@ -307,9 +323,9 @@ const Furia = {
     } catch (err) {
       alert(err.message || 'Erro ao carregar o anexo do chamado.');
     } finally {
-      if (triggerBtn && originalText !== null) {
+      if (triggerBtn && originalHtml !== null) {
         triggerBtn.disabled = false;
-        triggerBtn.innerHTML = originalText;
+        triggerBtn.innerHTML = originalHtml;
       }
     }
   },
@@ -329,21 +345,15 @@ const Furia = {
   showImageModal(imageUrl, title = 'Imagem do Chamado', author = '') {
     if (!imageUrl || typeof imageUrl !== 'string') return;
     const cleanUrl = imageUrl.trim();
-    const isSafe = /^data:image\/(png|jpeg|jpg|gif|webp|bmp|avif|svg\+xml);base64,/i.test(cleanUrl)
-      || /^https?:\/\//i.test(cleanUrl)
-      || cleanUrl.startsWith('/');
-    if (!isSafe) return;
+    if (!cleanUrl.startsWith('data:image/') && !cleanUrl.startsWith('http') && !cleanUrl.startsWith('/')) return;
 
-    const safeUrl = this.escape(cleanUrl);
     const existing = document.getElementById('furiaImageModal');
     if (existing) existing.remove();
 
+    const safeUrl = this.escape(cleanUrl);
     const modal = document.createElement('div');
     modal.id = 'furiaImageModal';
-    modal.className = 'image-modal-backdrop';
-    modal.setAttribute('role', 'dialog');
-    modal.setAttribute('aria-modal', 'true');
-    modal.setAttribute('aria-label', title);
+    modal.className = 'image-modal-backdrop active';
 
     modal.innerHTML = `
       <div class="image-modal-content">
@@ -354,15 +364,11 @@ const Furia = {
           </div>
           <button type="button" class="image-modal-close" aria-label="Fechar">&times;</button>
         </header>
-
         <div class="image-modal-body">
           <img src="${safeUrl}" alt="Anexo do chamado" class="image-modal-img">
         </div>
-
         <footer class="image-modal-footer">
-          <a href="${safeUrl}" download="furia-chamado-anexo.png" class="btn btn-secondary btn-sm">
-            ⬇️ Baixar Imagem
-          </a>
+          <a href="${safeUrl}" download="furia-chamado-anexo.jpg" class="btn btn-secondary btn-sm">⬇️ Baixar Imagem</a>
           <button type="button" class="btn btn-sm image-modal-close-btn">Fechar</button>
         </footer>
       </div>
@@ -371,29 +377,16 @@ const Furia = {
     document.body.appendChild(modal);
     document.body.style.overflow = 'hidden';
 
-    requestAnimationFrame(() => modal.classList.add('active'));
-
-    const closeModal = () => {
-      modal.classList.remove('active');
-      modal.classList.add('closing');
-      setTimeout(() => {
-        modal.remove();
-        document.body.style.overflow = '';
-      }, 180);
-      document.removeEventListener('keydown', onKeyDown);
+    const fechar = () => {
+      modal.remove();
+      document.body.style.overflow = '';
+      document.removeEventListener('keydown', onEsc);
     };
+    const onEsc = (e) => { if (e.key === 'Escape') fechar(); };
 
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') closeModal();
-    };
-
-    modal.querySelectorAll('.image-modal-close, .image-modal-close-btn').forEach((b) => {
-      b.addEventListener('click', closeModal);
-    });
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) closeModal();
-    });
-    document.addEventListener('keydown', onKeyDown);
+    modal.querySelectorAll('.image-modal-close, .image-modal-close-btn').forEach((b) => b.addEventListener('click', fechar));
+    modal.addEventListener('click', (e) => { if (e.target === modal) fechar(); });
+    document.addEventListener('keydown', onEsc);
   }
 };
 

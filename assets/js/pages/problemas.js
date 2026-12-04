@@ -1,14 +1,4 @@
-/**
- * ==============================================================================
- * FURIA Helpdesk - Relatar Problema (assets/js/pages/problemas.js)
- * ==============================================================================
- * Lógica do formulário de relato de falhas e problemas técnicos:
- * 1. Verifica autenticação e inicializa menu do usuário.
- * 2. Comprime imagens rapidamente via Canvas + ObjectURL e valida tamanho/tipo.
- * 3. Envia o chamado e o anexo para a API (/api/tickets); a notificação ao
- *    Telegram é disparada pelo backend sem bloquear o usuário.
- * 4. Redireciona para a tela de confirmação (/enviados/index.html?id=...).
- */
+// Formulário de relato de problemas técnicos (com compressão de imagem)
 
 document.addEventListener('DOMContentLoaded', () => {
   // Protege a página
@@ -135,66 +125,48 @@ document.addEventListener('DOMContentLoaded', () => {
     if (previewName) previewName.textContent = '';
   }
 
-  // Comprime imagens rapidamente via ObjectURL + Canvas (sempre otimiza para envio leve)
+  // Lê PDF em Base64 ou redimensiona/comprime imagem no Canvas para ficar leve
   function processarArquivo(file, isImage) {
     if (!isImage) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = () => reject(new Error('Erro ao ler arquivo'));
-        reader.onload = () => resolve({
-          data: reader.result,
-          type: file.type || 'application/pdf'
-        });
+        reader.onload = () => resolve({ data: reader.result, type: file.type || 'application/pdf' });
         reader.readAsDataURL(file);
       });
     }
 
     return new Promise((resolve, reject) => {
-      const objectUrl = URL.createObjectURL(file);
+      const url = URL.createObjectURL(file);
       const img = new Image();
 
       img.onerror = () => {
-        URL.revokeObjectURL(objectUrl);
-        // Fallback para DataURL original caso o navegador não decodifique no canvas
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error('Erro ao ler imagem'));
-        reader.onload = () => resolve({ data: reader.result, type: file.type || 'image/png' });
-        reader.readAsDataURL(file);
+        URL.revokeObjectURL(url);
+        reject(new Error('Não foi possível ler a imagem.'));
       };
 
       img.onload = () => {
-        try {
-          const maxDim = 1280;
-          let { width, height } = img;
-
-          if (width > maxDim || height > maxDim) {
-            if (width > height) {
-              height = Math.round((height * maxDim) / width);
-              width = maxDim;
-            } else {
-              width = Math.round((width * maxDim) / height);
-              height = maxDim;
-            }
-          }
-
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, width, height);
-          ctx.drawImage(img, 0, 0, width, height);
-
-          const compressed = canvas.toDataURL('image/jpeg', 0.78);
-          URL.revokeObjectURL(objectUrl);
-          resolve({ data: compressed, type: 'image/jpeg' });
-        } catch (err) {
-          URL.revokeObjectURL(objectUrl);
-          reject(err);
+        const max = 1280;
+        let { width, height } = img;
+        if (width > max || height > max) {
+          const escala = max / Math.max(width, height);
+          width = Math.round(width * escala);
+          height = Math.round(height * escala);
         }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+
+        URL.revokeObjectURL(url);
+        resolve({ data: canvas.toDataURL('image/jpeg', 0.78), type: 'image/jpeg' });
       };
 
-      img.src = objectUrl;
+      img.src = url;
     });
   }
 

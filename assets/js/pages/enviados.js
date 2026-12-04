@@ -1,11 +1,4 @@
-/**
- * ==============================================================================
- * FURIA Helpdesk - Confirmação de Envio (assets/js/pages/enviados.js)
- * ==============================================================================
- * Lógica da tela de confirmação:
- * 1. Verifica autenticação e inicializa menu do usuário.
- * 2. Lê o parâmetro ?id=... da URL para exibir o código do chamado enviado.
- */
+// Página de confirmação de chamado enviado
 
 document.addEventListener('DOMContentLoaded', () => {
   // Protege a página

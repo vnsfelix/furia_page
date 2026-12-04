@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guia do Backend — FURIA Helpdesk</title>
+  <link rel="icon" href="../assets/img/logo-furia.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./guia.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="../index.html">
+      <img src="../assets/img/logo-furia.png" alt="FURIA">
+      <span>FURIA DOCS</span>
+    </a>
+
+    <div class="doc-switch">
+      <a href="./guia-frontend.html">Frontend</a>
+      <a href="./guia-backend.html" class="active">Backend</a>
+    </div>
+
+    <div>
+      <div class="nav-group-title">Navegação por Nível</div>
+      <ul class="toc">
+        <li><a href="#visao"><span class="dot n1"></span>Visão Geral</a></li>
+        <li><a href="#nivel-1"><span class="dot n1"></span>Nível 1 · Servidor Express</a></li>
+        <li><a href="#nivel-2"><span class="dot n2"></span>Nível 2 · Banco Supabase</a></li>
+        <li><a href="#nivel-3"><span class="dot n3"></span>Nível 3 · Rotas da API</a></li>
+        <li><a href="#nivel-4"><span class="dot n4"></span>Nível 4 · Segurança e Token</a></li>
+        <li><a href="#nivel-5"><span class="dot n5"></span>Nível 5 · Performance, Bot e Deploy</a></li>
+        <li><a href="#banca"><span class="dot n1"></span>Colinha da Banca</a></li>
+      </ul>
+    </div>
+
+    <button class="btn-print" onclick="window.print()">🖨️ Salvar em PDF</button>
+  </aside>
+
+  <main class="content">
+    <header class="hero" id="visao">
+      <span class="hero-tag">Documentação Técnica · Parte 2</span>
+      <h1>Guia Completo do Backend</h1>
+      <p>Tudo o que acontece por trás do site explicado de forma simples — como um restaurante onde o site é o salão, o servidor é o garçom e o banco de dados é a cozinha.</p>
+
+      <div class="flow">
+        <div class="flow-step">
+          <strong>1. Site (Frontend)</strong>
+          <span>Envia pedidos em JSON</span>
+        </div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step">
+          <strong>2. Servidor (Express)</strong>
+          <span>Valida token e cargo</span>
+        </div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step">
+          <strong>3. Banco (Supabase)</strong>
+          <span>Salva usuários e tickets</span>
+        </div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step">
+          <strong>4. Telegram</strong>
+          <span>Avisa a equipe na hora</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- NÍVEL 1 -->
+    <section class="level-section" id="nivel-1">
+      <div class="level-header">
+        <span class="level-badge n1">Nível 1 · Mais Fácil</span>
+        <h2>Como o Servidor Funciona</h2>
+      </div>
+
+      <article class="card">
+        <div class="card-top">
+          <h3>O papel do Node.js + Express</h3>
+          <span class="file-pill">server.js · package.json</span>
+        </div>
+        <p>O servidor é feito em Node.js usando o framework Express. Quando iniciamos com <strong>npm start</strong>, ele ativa quatro recursos essenciais:</p>
+        <ul class="clean-list">
+          <li><strong>Entrega do site:</strong> serve todas as páginas HTML, CSS, JS e imagens para o navegador.</li>
+          <li><strong>Leitura de JSON:</strong> entende os dados enviados pelos formulários do site (com limite de 15 MB para suportar anexos).</li>
+          <li><strong>CORS liberado:</strong> permite que o navegador faça requisições para a API sem ser bloqueado.</li>
+          <li><strong>Teste de saúde (/api/health):</strong> rota simples que testa a conexão com o banco e responde se o sistema está online.</li>
+        </ul>
+        <div class="pitch">
+          <span class="pitch-label">🗣️ Como explicar pro professor</span>
+          <p>"Usamos Node.js com Express para servir o frontend e disponibilizar uma API REST em JSON conectada ao banco na nuvem."</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- NÍVEL 2 -->
+    <section class="level-section" id="nivel-2">
+      <div class="level-header">
+        <span class="level-badge n2">Nível 2 · Dados</span>
+        <h2>Banco de Dados no Supabase</h2>
+      </div>
+
+      <article class="card">
+        <div class="card-top">
+          <h3>Estrutura das 2 Tabelas</h3>
+          <span class="file-pill">database.js · supabase_schema.sql</span>
+        </div>
+        <p>Os dados ficam salvos em um banco <strong>PostgreSQL na nuvem (Supabase)</strong>. As chaves de acesso ficam escondidas no arquivo <strong>.env</strong> (fora do GitHub).</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tabela</th>
+                <th>O que guarda</th>
+                <th>Detalhe importante</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>users</strong></td>
+                <td>ID, nome, e-mail, senha criptografada, cargo (role), setor e data.</td>
+                <td>O e-mail é único — o banco bloqueia cadastros duplicados.</td>
+              </tr>
+              <tr>
+                <td><strong>tickets</strong></td>
+                <td>ID (TK-XXXXX), dados do solicitante, tipo, título, categoria/local, descrição, urgência, anexo e status.</td>
+                <td>Ligada à tabela <em>users</em> por chave estrangeira com exclusão em cascata.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Todas as operações de banco ficam isoladas em um único módulo (<strong>database.js</strong>), facilitando manutenção e leitura.</p>
+        <div class="pitch">
+          <span class="pitch-label">🗣️ Como explicar pro professor</span>
+          <p>"Separamos toda a lógica do banco em um arquivo dedicado conectado ao Supabase PostgreSQL, com duas tabelas relacionadas: usuários e chamados."</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- NÍVEL 3 -->
+    <section class="level-section" id="nivel-3">
+      <div class="level-header">
+        <span class="level-badge n3">Nível 3 · API REST</span>
+        <h2>Todas as Rotas do Backend</h2>
+      </div>
+
+      <article class="card">
+        <div class="card-top">
+          <h3>Mapa completo das rotas</h3>
+          <span class="file-pill">server.js</span>
+        </div>
+        <p>Cada ação no site chama uma rota específica seguindo o padrão REST (GET busca, POST cria, PUT atualiza, DELETE apaga):</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Método</th>
+                <th>Rota</th>
+                <th>Quem acessa</th>
+                <th>O que faz</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="method post">POST</span></td>
+                <td>/api/auth/login</td>
+                <td>Público</td>
+                <td>Valida e-mail e senha e devolve o usuário + token.</td>
+              </tr>
+              <tr>
+                <td><span class="method post">POST</span></td>
+                <td>/api/auth/register</td>
+                <td>Público</td>
+                <td>Cadastra novo funcionário e já devolve o token.</td>
+              </tr>
+              <tr>
+                <td><span class="method post">POST</span></td>
+                <td>/api/tickets</td>
+                <td>Logado</td>
+                <td>Abre um chamado no nome do usuário e avisa no Telegram.</td>
+              </tr>
+              <tr>
+                <td><span class="method get">GET</span></td>
+                <td>/api/tickets/user/:id</td>
+                <td>Dono / Equipe</td>
+                <td>Lista apenas os chamados daquele colaborador.</td>
+              </tr>
+              <tr>
+                <td><span class="method get">GET</span></td>
+                <td>/api/tickets</td>
+                <td>Técnico / Admin</td>
+                <td>Lista todos os chamados do sistema (versão leve).</td>
+              </tr>
+              <tr>
+                <td><span class="method get">GET</span></td>
+                <td>/api/tickets/:id</td>
+                <td>Dono / Equipe</td>
+                <td>Retorna 1 chamado completo com a imagem anexada.</td>
+              </tr>
+              <tr>
+                <td><span class="method put">PUT</span></td>
+                <td>/api/tickets/:id/status</td>
+                <td>Técnico / Admin</td>
+                <td>Altera o status (Recebido, Em andamento ou Concluído).</td>
+              </tr>
+              <tr>
+                <td><span class="method del">DELETE</span></td>
+                <td>/api/tickets/:id</td>
+                <td>Só Admin</td>
+                <td>Exclui um chamado permanentemente.</td>
+              </tr>
+              <tr>
+                <td><span class="method get">GET</span></td>
+                <td>/api/users</td>
+                <td>Só Admin</td>
+                <td>Lista todos os colaboradores cadastrados.</td>
+              </tr>
+              <tr>
+                <td><span class="method post">POST</span></td>
+                <td>/api/users</td>
+                <td>Só Admin</td>
+                <td>Cadastra novo colaborador já definindo cargo e setor.</td>
+              </tr>
+              <tr>
+                <td><span class="method put">PUT</span></td>
+                <td>/api/users/:id</td>
+                <td>Dono / Admin</td>
+                <td>Atualiza nome, setor e (se admin) o cargo de outros.</td>
+              </tr>
+              <tr>
+                <td><span class="method del">DELETE</span></td>
+                <td>/api/users/:id</td>
+                <td>Só Admin</td>
+                <td>Remove um usuário (impede remover a si mesmo).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pitch">
+          <span class="pitch-label">🗣️ Como explicar pro professor</span>
+          <p>"Criamos uma API REST organizada por recurso — autenticação, chamados e usuários — usando os verbos HTTP corretos para cada operação."</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- NÍVEL 4 -->
+    <section class="level-section" id="nivel-4">
+      <div class="level-header">
+        <span class="level-badge n4">Nível 4 · Segurança</span>
+        <h2>Senhas, Crachá Assinado e Porteiros</h2>
+      </div>
+
+      <article class="card">
+        <div class="card-top">
+          <h3>Como protegemos o sistema contra invasões</h3>
+          <span class="file-pill">server.js · database.js</span>
+        </div>
+        <ul class="clean-list">
+          <li><strong>Senha embaralhada (Hash SHA-256):</strong> nenhuma senha é salva em texto puro no banco. Na hora do login, o servidor embaralha o que foi digitado e compara com o hash salvo (também compatível com contas antigas em scrypt). O campo de senha nunca é enviado para o navegador.</li>
+          <li><strong>Crachá assinado (Token):</strong> ao logar, o servidor entrega um token com ID, cargo e validade de 7 dias, assinado com uma chave secreta. Se alguém tentar alterar o cargo no token, a assinatura deixa de bater e o acesso é bloqueado.</li>
+          <li><strong>Porteiro 1 (requireAuth):</strong> roda antes de toda rota privada. Confere se o token é válido; se não for, devolve erro <strong>401 (Não autenticado)</strong>.</li>
+          <li><strong>Porteiro 2 (requireRole):</strong> confere se o cargo real do usuário no banco tem permissão para aquela rota; se não tiver, devolve erro <strong>403 (Proibido)</strong>.</li>
+        </ul>
+        <div class="pitch">
+          <span class="pitch-label">🗣️ Como explicar pro professor</span>
+          <p>"A segurança não depende só do navegador: senhas ficam em hash no banco e todas as rotas da API validam o token assinado e o cargo real do usuário no servidor."</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- NÍVEL 5 -->
+    <section class="level-section" id="nivel-5">
+      <div class="level-header">
+        <span class="level-badge n5">Nível 5 · Mais Avançado</span>
+        <h2>Performance, Bot do Telegram e Deploy na Vercel</h2>
+      </div>
+
+      <article class="card">
+        <div class="card-top">
+          <h3>3 soluções profissionais que fazem o site voar</h3>
+          <span class="file-pill">server.js · database.js · vercel.json</span>
+        </div>
+        <ul class="clean-list">
+          <li><strong>Listagem leve de anexos:</strong> quando o site pede a lista de chamados, o backend remove o texto gigante da imagem e devolve só o nome do arquivo. A imagem completa só é buscada quando alguém clica para visualizar.</li>
+          <li><strong>Telegram protegido e sem travar:</strong> o token do bot fica escondido no servidor (nunca no navegador). Quando um chamado é salvo, o site responde imediatamente ao usuário enquanto a mensagem pro grupo do Telegram é enviada em segundo plano.</li>
+          <li><strong>Deploy na Vercel (Serverless):</strong> o arquivo de configuração entrega as páginas HTML/CSS/JS direto da rede rápida da Vercel e acorda o Express apenas quando chega uma chamada em /api.</li>
+        </ul>
+        <div class="pitch">
+          <span class="pitch-label">🗣️ Como explicar pro professor</span>
+          <p>"Otimizamos o tráfego de anexos sob demanda, movemos o bot do Telegram pro backend de forma assíncrona para proteger o token e configuramos o Express para rodar tanto local quanto na Vercel."</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- COLINHA DA BANCA -->
+    <section class="level-section" id="banca">
+      <div class="level-header">
+        <span class="level-badge n1">Treino de Apresentação</span>
+        <h2>Perguntas que o Professor Pode Fazer</h2>
+      </div>
+
+      <article class="card">
+        <div class="qa-item">
+          <div class="qa-q">1. "Por que vocês usam arquivo .env?"</div>
+          <p class="qa-a">Para guardar as chaves do Supabase, do Telegram e o segredo do token fora do código, sem expor senhas no GitHub.</p>
+        </div>
+        <div class="qa-item">
+          <div class="qa-q">2. "Qual a diferença entre erro 401 e erro 403?"</div>
+          <p class="qa-a">401 é quando a pessoa não está logada ou o token venceu. 403 é quando ela está logada, mas o cargo dela não tem permissão para aquela função.</p>
+        </div>
+        <div class="qa-item">
+          <div class="qa-q">3. "Se eu alterar meu cargo no localStorage pelo F12, viro admin?"</div>
+          <p class="qa-a">Não. O backend não confia no navegador: ele valida a assinatura do token e consulta o cargo real direto no Supabase antes de liberar qualquer ação.</p>
+        </div>
+        <div class="qa-item">
+          <div class="qa-q">4. "Como resolveram a lentidão na hora de anexar fotos?"</div>
+          <p class="qa-a">Em duas pontas: o navegador comprime a imagem no Canvas antes de enviar, e o backend só manda a imagem inteira quando clicam em "Ver Imagem".</p>
+        </div>
+        <div class="qa-item">
+          <div class="qa-q">5. "Se o Telegram ficar fora do ar, o chamado para de funcionar?"</div>
+          <p class="qa-a">Não. O chamado é salvo no Supabase primeiro e a notificação do Telegram roda em segundo plano sem travar o usuário.</p>
+        </div>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

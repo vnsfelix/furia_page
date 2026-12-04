@@ -1,14 +1,4 @@
-/**
- * ==============================================================================
- * FURIA Helpdesk - Painel Administrativo (assets/js/pages/admin.js)
- * ==============================================================================
- * Lógica do painel de administração:
- * 1. Protegido com exclusividade para administradores (role === 'admin').
- * 2. Carrega todos os chamados e colaboradores do Supabase via API (/api/tickets e /api/users).
- * 3. Permite busca em tempo real nos chamados.
- * 4. Permite alterar status de chamados e excluir chamados.
- * 5. Permite editar o setor e perfil de usuários e cadastrar novos colaboradores.
- */
+// Painel Administrativo (chamados e usuários)
 
 document.addEventListener('DOMContentLoaded', () => {
   // Exclusivo para perfil Administrador
@@ -37,7 +27,6 @@ document.addEventListener('DOMContentLoaded', () => {
   let chamados = [];
   let usuarios = [];
   let statusFiltro = 'todos';
-  const msgTimers = new WeakMap();
 
   // Busca chamados e usuários do banco Supabase
   async function carregarDados() {
@@ -125,41 +114,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       tdDetails.appendChild(tagsDiv);
 
-      const anexo = Furia.parseAttachment(c.anexo);
-      if (anexo) {
-        const attachBox = document.createElement('div');
-        attachBox.className = 'ticket-attachment-box';
-
-        if (anexo.url || anexo.hasData) {
-          if (anexo.isImage && anexo.url) {
-            const thumb = document.createElement('img');
-            thumb.src = anexo.url;
-            thumb.alt = anexo.name;
-            thumb.className = 'attachment-thumbnail-trigger';
-            thumb.title = 'Clique para ampliar a imagem do chamado';
-            thumb.addEventListener('click', () => {
-              Furia.openTicketAttachment(c.id, c.titulo, c.userName || c.user_name, anexo);
-            });
-            attachBox.appendChild(thumb);
-          }
-
-          const btnView = document.createElement('button');
-          btnView.type = 'button';
-          btnView.className = 'btn-attachment-preview';
-          btnView.innerHTML = `${anexo.isImage ? '🖼️ Ver Imagem' : '📎 Baixar Anexo'} <span style="font-size: 0.72rem; opacity: 0.8">(${Furia.escape(anexo.name)})</span>`;
-          btnView.addEventListener('click', () => {
-            Furia.openTicketAttachment(c.id, c.titulo, c.userName || c.user_name, anexo, btnView);
-          });
-          attachBox.appendChild(btnView);
-        } else {
-          const fileNote = document.createElement('span');
-          fileNote.className = 'text-muted';
-          fileNote.style.fontSize = '0.78rem';
-          fileNote.textContent = anexo.name;
-          attachBox.appendChild(fileNote);
-        }
-        tdDetails.appendChild(attachBox);
-      }
+      const attachBox = Furia.createAttachmentBox(c);
+      if (attachBox) tdDetails.appendChild(attachBox);
 
       // Data
       const tdDate = document.createElement('td');
@@ -395,11 +351,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function mostrarMensagem(el, texto, isError) {
     if (!el) return;
-    if (msgTimers.has(el)) clearTimeout(msgTimers.get(el));
+    clearTimeout(el._timer);
     el.textContent = texto;
     el.className = isError ? 'alert alert-error' : 'alert alert-success';
     el.style.display = 'block';
-    msgTimers.set(el, setTimeout(() => { el.style.display = 'none'; }, 4500));
+    el._timer = setTimeout(() => { el.style.display = 'none'; }, 4500);
   }
 
   carregarDados();

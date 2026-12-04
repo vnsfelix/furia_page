@@ -1,17 +1,11 @@
-/**
- * ==============================================================================
- * FURIA Helpdesk - Servidor Backend (Express + Supabase / SQLite)
- * ==============================================================================
- * Fornece a API REST para autenticação, chamados e gerenciamento de usuários,
- * além de servir os arquivos do site (HTML, CSS, JS e imagens).
- */
+// Servidor Express do FURIA Helpdesk (API REST + arquivos estáticos)
 
 import express from 'express';
 import cors from 'cors';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Database, comparePassword, isUsingSupabase } from './src/db/database.js';
+import { Database, comparePassword } from './src/db/database.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -23,81 +17,59 @@ const AUTH_SECRET = process.env.AUTH_SECRET || 'furia-helpdesk-local-dev-secret-
 const STATUS_VALIDOS = ['Recebido', 'Em andamento', 'Concluído'];
 const ROLES_VALIDOS = ['funcionario', 'tecnico', 'admin'];
 
-function base64UrlEncode(input) {
-  return Buffer.from(input).toString('base64url');
-}
-
-function base64UrlDecode(input) {
-  return Buffer.from(input, 'base64url').toString('utf8');
-}
-
+// Cria um token simples assinado com a chave secreta do servidor
 function createAuthToken(user) {
-  const payload = {
+  const dados = JSON.stringify({
     id: user.id,
     email: user.email,
     role: user.role,
-    exp: Date.now() + 1000 * 60 * 60 * 24 * 7 // 7 dias
-  };
-  const encoded = base64UrlEncode(JSON.stringify(payload));
-  const signature = crypto
-    .createHmac('sha256', AUTH_SECRET)
-    .update(encoded)
-    .digest('base64url');
-  return `${encoded}.${signature}`;
+    exp: Date.now() + 7 * 24 * 60 * 60 * 1000 // vale por 7 dias
+  });
+  const payload = Buffer.from(dados).toString('base64');
+  const assinatura = crypto.createHmac('sha256', AUTH_SECRET).update(payload).digest('hex');
+  return `${payload}.${assinatura}`;
 }
 
+// Verifica se o token foi gerado pelo servidor e ainda não expirou
 function verifyAuthToken(token) {
-  if (!token || typeof token !== 'string' || !token.includes('.')) return null;
-  const [encoded, signature] = token.split('.');
-  if (!encoded || !signature) return null;
-
-  const expected = crypto
-    .createHmac('sha256', AUTH_SECRET)
-    .update(encoded)
-    .digest('base64url');
-
-  const sigBuf = Buffer.from(signature);
-  const expBuf = Buffer.from(expected);
-  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
-    return null;
-  }
+  if (!token || !token.includes('.')) return null;
+  const [payload, assinatura] = token.split('.');
+  const esperada = crypto.createHmac('sha256', AUTH_SECRET).update(payload).digest('hex');
+  if (assinatura !== esperada) return null;
 
   try {
-    const payload = JSON.parse(base64UrlDecode(encoded));
-    if (!payload.id || !payload.exp || Date.now() > payload.exp) return null;
-    return payload;
+    const dados = JSON.parse(Buffer.from(payload, 'base64').toString('utf8'));
+    if (!dados.id || Date.now() > dados.exp) return null;
+    return dados;
   } catch {
     return null;
   }
 }
 
+// Middleware: exige usuário logado (token válido no header Authorization)
 async function requireAuth(req, res, next) {
-  const authHeader = req.headers.authorization || '';
-  const match = authHeader.match(/^Bearer\s+(.+)$/i);
-  if (!match) {
-    return res.status(401).json({ error: 'Autenticação necessária. Faça login novamente.' });
-  }
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  const payload = verifyAuthToken(token);
 
-  const payload = verifyAuthToken(match[1].trim());
   if (!payload) {
     return res.status(401).json({ error: 'Sessão inválida ou expirada. Faça login novamente.' });
   }
 
   try {
-    const currentUser = await Database.findUserById(payload.id);
-    if (!currentUser) {
-      return res.status(401).json({ error: 'Usuário não encontrado. Faça login novamente.' });
-    }
-    req.user = currentUser;
+    const user = await Database.findUserById(payload.id);
+    if (!user) return res.status(401).json({ error: 'Usuário não encontrado.' });
+    req.user = user;
     return next();
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }
 }
 
-function requireRole(...allowedRoles) {
+// Middleware: restringe a rota para determinados perfis (ex: admin, tecnico)
+function requireRole(...roles) {
   return (req, res, next) => {
-    if (!req.user || !allowedRoles.includes(req.user.role)) {
+    if (!req.user || !roles.includes(req.user.role)) {
       return res.status(403).json({ error: 'Você não tem permissão para realizar esta ação.' });
     }
     return next();
@@ -111,14 +83,14 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;');
 }
 
+// Envia aviso no Telegram em segundo plano (se o .env tiver o token configurado)
 function notifyTelegramAsync(ticket) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
   if (!token || !chatId) return;
 
   const urgencia = escapeHtml((ticket.urgencia || 'media').toUpperCase());
-  const isPresencial = ticket.tipo === 'presencial';
-  const msg = isPresencial
+  const msg = ticket.tipo === 'presencial'
     ? `🏃‍♂️ <b>NOVO CHAMADO PRESENCIAL</b>\n\n🎫 <b>Chamado:</b> #${escapeHtml(ticket.id)}\n👤 <b>Usuário:</b> ${escapeHtml(ticket.userName)}\n📍 <b>Local:</b> ${escapeHtml(ticket.local)}\n🛠️ <b>Serviço:</b> ${escapeHtml(ticket.tiposervico)}\n⚠️ <b>Urgência:</b> ${urgencia}`
     : `🚨 <b>NOVO PROBLEMA RELATADO</b>\n\n🎫 <b>Chamado:</b> #${escapeHtml(ticket.id)}\n👤 <b>Usuário:</b> ${escapeHtml(ticket.userName)}\n📌 <b>Assunto:</b> ${escapeHtml(ticket.titulo)}\n📂 <b>Categoria:</b> ${escapeHtml(ticket.categoria)}\n⚠️ <b>Urgência:</b> ${urgencia}`;
 
@@ -126,9 +98,7 @@ function notifyTelegramAsync(ticket) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ chat_id: chatId, text: msg, parse_mode: 'HTML' })
-  }).catch((err) => {
-    console.error('[Telegram] Falha ao enviar notificação:', err.message);
-  });
+  }).catch((err) => console.error('[Telegram] Erro ao notificar:', err.message));
 }
 
 // Permite requisições do frontend e leitura de JSON (incluindo imagens em Base64)
@@ -148,13 +118,13 @@ app.get('/api/health', async (req, res) => {
     await Database.checkConnection();
     return res.json({
       status: 'online',
-      banco: isUsingSupabase ? 'Supabase PostgreSQL (Cloud)' : 'SQLite3 (Local)',
+      banco: 'Supabase PostgreSQL (Cloud)',
       timestamp: new Date().toISOString()
     });
   } catch (err) {
     return res.status(503).json({
       status: 'erro',
-      banco: isUsingSupabase ? 'Supabase PostgreSQL (Cloud)' : 'SQLite3 (Local)',
+      banco: 'Supabase PostgreSQL (Cloud)',
       error: err.message
     });
   }
@@ -309,25 +279,6 @@ app.put('/api/tickets/:id/status', requireAuth, requireRole('admin', 'tecnico'),
   }
 });
 
-// PUT /api/tickets/:id -> Atualizar dados do chamado (apenas técnico e admin)
-app.put('/api/tickets/:id', requireAuth, requireRole('admin', 'tecnico'), async (req, res) => {
-  try {
-    if (req.body.status && !STATUS_VALIDOS.includes(req.body.status)) {
-      return res.status(400).json({
-        error: 'Status inválido. Use: Recebido, Em andamento ou Concluído.'
-      });
-    }
-    const updated = await Database.updateTicket(req.params.id, req.body);
-    return res.json({
-      message: 'Chamado atualizado com sucesso!',
-      ticket: updated
-    });
-  } catch (err) {
-    const code = err.message.includes('não encontrado') ? 404 : 400;
-    return res.status(code).json({ error: err.message });
-  }
-});
-
 // DELETE /api/tickets/:id -> Excluir chamado (apenas admin)
 app.delete('/api/tickets/:id', requireAuth, requireRole('admin'), async (req, res) => {
   try {
@@ -352,26 +303,6 @@ app.get('/api/users', requireAuth, requireRole('admin'), async (req, res) => {
       users = users.filter((u) => (u.role || '').toLowerCase() === roleFilter);
     }
     return res.json(users);
-  } catch (err) {
-    return res.status(500).json({ error: err.message });
-  }
-});
-
-// GET /api/tecnicos -> Listar apenas técnicos (apenas admin)
-app.get('/api/tecnicos', requireAuth, requireRole('admin'), async (req, res) => {
-  try {
-    const users = await Database.findUsers();
-    return res.json(users.filter((u) => u.role === 'tecnico'));
-  } catch (err) {
-    return res.status(500).json({ error: err.message });
-  }
-});
-
-// GET /api/clientes -> Listar apenas funcionários/clientes (apenas admin)
-app.get('/api/clientes', requireAuth, requireRole('admin'), async (req, res) => {
-  try {
-    const users = await Database.findUsers();
-    return res.json(users.filter((u) => u.role === 'funcionario'));
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }
@@ -455,18 +386,12 @@ app.delete('/api/users/:id', requireAuth, requireRole('admin'), async (req, res)
   }
 });
 
-// Exporta o app Express para funcionar na Vercel (Serverless)
+// Exporta o app Express para a Vercel e inicia localmente quando fora dela
 export default app;
 
-// Inicia o servidor localmente quando executado com "npm start"
-const isMain =
-  process.argv[1] &&
-  (fileURLToPath(import.meta.url) === path.resolve(process.argv[1]) ||
-    process.argv[1].endsWith('server.js'));
-
-if (!process.env.VERCEL && isMain) {
+if (!process.env.VERCEL) {
   app.listen(PORT, () => {
     console.log(`> Servidor FURIA Helpdesk rodando em http://localhost:${PORT}`);
-    console.log(`> Banco ativo: ${isUsingSupabase ? 'Supabase PostgreSQL (Cloud)' : 'SQLite3 (Local)'}`);
+    console.log('> Banco ativo: Supabase PostgreSQL (Cloud)');
   });
 }

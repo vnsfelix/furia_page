@@ -95,6 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const novoNome = nomeInput.value.trim();
     const novoDept = departmentInput.value.trim() || 'Geral';
+    const submitBtn = form.querySelector('button[type="submit"]');
 
     if (!novoNome || novoNome.length < 3) {
       mostrarMensagem('O nome deve ter no mínimo 3 caracteres.', true);
@@ -102,21 +103,41 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     try {
-      // Atualiza o registro no banco Supabase
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Salvando...';
+      }
+
+      // Atualiza o registro no banco
       const res = await Furia.api(`/users/${encodeURIComponent(user.id)}`, 'PUT', {
         name: novoNome,
         department: novoDept
       });
 
-      // Atualiza a sessão
-      const usuarioAtualizado = { ...user, name: novoNome, department: novoDept };
+      const currentSession = Furia.getUser() || user;
+      const usuarioAtualizado = {
+        ...currentSession,
+        ...(res && res.user ? res.user : {}),
+        name: novoNome,
+        nome: novoNome,
+        department: novoDept
+      };
       Furia.setUser(usuarioAtualizado);
+
+      // Atualiza também o nome exibido no menu dropdown sem precisar recarregar
+      const menuNameEl = document.querySelector('.user-menu-name');
+      if (menuNameEl) menuNameEl.textContent = novoNome;
 
       exibirDados(usuarioAtualizado);
       setModoEdicao(false);
       mostrarMensagem('Dados atualizados com sucesso no banco de dados!', false);
     } catch (err) {
       mostrarMensagem(err.message || 'Erro ao salvar alterações.', true);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Salvar Alterações';
+      }
     }
   });
 

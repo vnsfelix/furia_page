@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const badge = document.getElementById('ticketBadge');
 
   if (ticketId && badge) {
-    badge.textContent = `#${Furia.escape(ticketId)}`;
+    badge.textContent = `#${ticketId}`;
   }
 });
 

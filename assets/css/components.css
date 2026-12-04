@@ -724,8 +724,128 @@ textarea {
   border-color: var(--accent);
 }
 
+.admin-tag {
+  margin-left: 8px;
+  padding: 3px 8px;
+  border: 1px solid rgba(212, 255, 63, 0.4);
+  border-radius: 6px;
+  background: rgba(212, 255, 63, 0.1);
+  color: var(--accent);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  vertical-align: middle;
+  line-height: 1.2;
+}
+
 .tecnico-tag {
   background: rgba(212, 255, 63, 0.15) !important;
   color: var(--accent) !important;
-  border: 1px solid rgba(212, 255, 63, 0.3) !important;
+  border: 1px solid rgba(212, 255, 63, 0.35) !important;
+}
+
+/* ==========================================================================
+   UTILITÁRIOS COMPARTILHADOS (FORMS, TAGS, TABELAS, FILTROS)
+   ========================================================================== */
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 580px) {
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.chamado-categoria,
+.chamado-urgencia {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.08);
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.74rem;
+}
+
+.chamado-urgencia.alta {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: #ffa3a3;
+}
+
+.table-subtitle {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.filter-bar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.filter-chip {
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.filter-chip:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.filter-chip.active {
+  background: var(--accent);
+  color: var(--text-inverse);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.status-select[data-status="Recebido"] {
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #fbbf24;
+}
+
+.status-select[data-status="Em andamento"] {
+  border-color: rgba(59, 130, 246, 0.45);
+  color: #60a5fa;
+}
+
+.status-select[data-status="Concluído"] {
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #34d399;
 }

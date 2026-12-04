@@ -14,6 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Exclusivo para perfil Administrador
   if (!Furia.requireAuth('admin')) return;
   Furia.initMenu();
+  Furia.setupPasswordToggle();
 
   const admin = Furia.getUser();
   const adminNameEl = document.getElementById('adminName');
@@ -27,6 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const adminMsgEl = document.getElementById('adminMessage');
   const userMsgEl = document.getElementById('userMessage');
   const userForm = document.getElementById('userForm');
+  const filterChips = document.querySelectorAll('.filter-chip');
 
   const totalRequestsEl = document.getElementById('totalRequests');
   const openRequestsEl = document.getElementById('openRequests');
@@ -34,6 +36,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let chamados = [];
   let usuarios = [];
+  let statusFiltro = 'todos';
+  const msgTimers = new WeakMap();
 
   // Busca chamados e usuários do banco Supabase
   async function carregarDados() {
@@ -63,7 +67,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const busca = (searchInput ? searchInput.value : '').trim().toLowerCase();
 
     const filtrados = chamados.filter((c) => {
-      const texto = `${c.id} ${c.titulo} ${c.descricao} ${c.userName || c.user_name} ${c.local || ''}`.toLowerCase();
+      if (statusFiltro !== 'todos' && (c.status || '').toLowerCase() !== statusFiltro.toLowerCase()) {
+        return false;
+      }
+      const texto = `${c.id} ${c.titulo} ${c.descricao} ${c.userName || c.user_name} ${c.local || ''} ${c.categoria || ''}`.toLowerCase();
       return texto.includes(busca);
     });
 
@@ -71,7 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (filtrados.length === 0) {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td colspan="6" class="empty-state">${chamados.length ? 'Nenhuma solicitação encontrada com esse termo.' : 'Nenhum chamado aberto até o momento.'}</td>`;
+      tr.innerHTML = `<td colspan="6" class="empty-state">${chamados.length ? 'Nenhuma solicitação encontrada com os filtros atuais.' : 'Nenhum chamado aberto até o momento.'}</td>`;
       requestsListEl.appendChild(tr);
       return;
     }
@@ -89,13 +96,70 @@ document.addEventListener('DOMContentLoaded', () => {
       // Solicitante
       const tdUser = document.createElement('td');
       tdUser.innerHTML = `
-        <div>${Furia.escape(c.userName || c.user_name || 'Usuário')}</div>
+        <div><strong>${Furia.escape(c.userName || c.user_name || 'Usuário')}</strong></div>
         <span class="table-subtitle">${Furia.escape(c.userEmail || c.user_email || '')}</span>
       `;
 
-      // Detalhes
+      // Detalhes, tags e anexo
       const tdDetails = document.createElement('td');
-      tdDetails.textContent = c.descricao || 'Sem detalhes';
+      const descP = document.createElement('p');
+      descP.style.margin = '0 0 6px';
+      descP.textContent = c.descricao || 'Sem detalhes';
+      tdDetails.appendChild(descP);
+
+      const tagsDiv = document.createElement('div');
+      tagsDiv.style.display = 'flex';
+      tagsDiv.style.gap = '6px';
+      tagsDiv.style.alignItems = 'center';
+      tagsDiv.style.flexWrap = 'wrap';
+      tagsDiv.style.marginBottom = '6px';
+
+      if (c.local) {
+        tagsDiv.innerHTML += `<span class="chamado-categoria" style="font-size: 0.72rem;">Local: ${Furia.escape(c.local)}</span>`;
+      } else if (c.categoria) {
+        tagsDiv.innerHTML += `<span class="chamado-categoria" style="font-size: 0.72rem;">Cat: ${Furia.escape(c.categoria)}</span>`;
+      }
+
+      if (c.urgencia) {
+        tagsDiv.innerHTML += `<span class="chamado-urgencia ${c.urgencia === 'alta' ? 'alta' : ''}" style="font-size: 0.72rem;">Urgência: ${Furia.escape(c.urgencia.toUpperCase())}</span>`;
+      }
+      tdDetails.appendChild(tagsDiv);
+
+      const anexo = Furia.parseAttachment(c.anexo);
+      if (anexo) {
+        const attachBox = document.createElement('div');
+        attachBox.className = 'ticket-attachment-box';
+
+        if (anexo.url || anexo.hasData) {
+          if (anexo.isImage && anexo.url) {
+            const thumb = document.createElement('img');
+            thumb.src = anexo.url;
+            thumb.alt = anexo.name;
+            thumb.className = 'attachment-thumbnail-trigger';
+            thumb.title = 'Clique para ampliar a imagem do chamado';
+            thumb.addEventListener('click', () => {
+              Furia.openTicketAttachment(c.id, c.titulo, c.userName || c.user_name, anexo);
+            });
+            attachBox.appendChild(thumb);
+          }
+
+          const btnView = document.createElement('button');
+          btnView.type = 'button';
+          btnView.className = 'btn-attachment-preview';
+          btnView.innerHTML = `${anexo.isImage ? '🖼️ Ver Imagem' : '📎 Baixar Anexo'} <span style="font-size: 0.72rem; opacity: 0.8">(${Furia.escape(anexo.name)})</span>`;
+          btnView.addEventListener('click', () => {
+            Furia.openTicketAttachment(c.id, c.titulo, c.userName || c.user_name, anexo, btnView);
+          });
+          attachBox.appendChild(btnView);
+        } else {
+          const fileNote = document.createElement('span');
+          fileNote.className = 'text-muted';
+          fileNote.style.fontSize = '0.78rem';
+          fileNote.textContent = anexo.name;
+          attachBox.appendChild(fileNote);
+        }
+        tdDetails.appendChild(attachBox);
+      }
 
       // Data
       const tdDate = document.createElement('td');
@@ -105,6 +169,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const tdStatus = document.createElement('td');
       const select = document.createElement('select');
       select.className = 'status-select';
+      select.dataset.status = c.status || 'Recebido';
       select.innerHTML = `
         <option value="Recebido">Recebido</option>
         <option value="Em andamento">Em andamento</option>
@@ -113,12 +178,19 @@ document.addEventListener('DOMContentLoaded', () => {
       select.value = c.status || 'Recebido';
 
       select.addEventListener('change', async () => {
+        const novoStatus = select.value;
         try {
-          await Furia.api(`/tickets/${encodeURIComponent(c.id)}/status`, 'PUT', { status: select.value });
-          c.status = select.value;
+          await Furia.api(`/tickets/${encodeURIComponent(c.id)}/status`, 'PUT', { status: novoStatus });
+          c.status = novoStatus;
+          select.dataset.status = novoStatus;
           atualizarMetricas();
-          mostrarMensagem(adminMsgEl, `Status do chamado #${c.id} atualizado para "${select.value}"!`, false);
+          if (statusFiltro !== 'todos') {
+            renderizarChamados();
+          }
+          mostrarMensagem(adminMsgEl, `Status do chamado #${c.id} atualizado para "${novoStatus}"!`, false);
         } catch (err) {
+          select.value = c.status || 'Recebido';
+          select.dataset.status = c.status || 'Recebido';
           mostrarMensagem(adminMsgEl, err.message, true);
         }
       });
@@ -189,12 +261,16 @@ document.addEventListener('DOMContentLoaded', () => {
         <label>Perfil</label>
         <select class="user-role-select">
           <option value="funcionario">Funcionário</option>
-          <option value="tecnico">Técnico</option>
+          <option value="tecnico">Técnico de Suporte</option>
           <option value="admin">Administrador</option>
         </select>
       `;
       const roleSelect = roleField.querySelector('select');
       roleSelect.value = u.role || 'funcionario';
+      if (u.id === admin.id) {
+        roleSelect.disabled = true;
+        roleSelect.title = 'Você não pode alterar seu próprio perfil de acesso';
+      }
 
       // Botão Salvar
       const saveBtn = document.createElement('button');
@@ -205,13 +281,20 @@ document.addEventListener('DOMContentLoaded', () => {
           saveBtn.disabled = true;
           saveBtn.textContent = 'Salvando...';
 
-          await Furia.api(`/users/${encodeURIComponent(u.id)}`, 'PUT', {
-            department: deptInput.value.trim() || 'Geral',
-            role: roleSelect.value
-          });
+          const novoDept = deptInput.value.trim() || 'Geral';
+          const payload = { department: novoDept };
+          if (u.id !== admin.id) {
+            payload.role = roleSelect.value;
+          }
 
-          u.department = deptInput.value.trim() || 'Geral';
-          u.role = roleSelect.value;
+          await Furia.api(`/users/${encodeURIComponent(u.id)}`, 'PUT', payload);
+
+          u.department = novoDept;
+          if (u.id !== admin.id) {
+            u.role = roleSelect.value;
+          } else {
+            Furia.setUser({ ...Furia.getUser(), department: novoDept });
+          }
 
           mostrarMensagem(userMsgEl, `Dados de ${u.name || u.nome} salvos com sucesso!`, false);
         } catch (err) {
@@ -265,6 +348,11 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
+      if (!Furia.isValidEmail(email)) {
+        mostrarMensagem(userMsgEl, 'Informe um endereço de e-mail válido.', true);
+        return;
+      }
+
       if (!password || password.length < 6) {
         mostrarMensagem(userMsgEl, 'Informe uma senha inicial com pelo menos 6 caracteres.', true);
         return;
@@ -292,16 +380,26 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  filterChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      filterChips.forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      statusFiltro = chip.dataset.filter || 'todos';
+      renderizarChamados();
+    });
+  });
+
   if (searchInput) {
     searchInput.addEventListener('input', renderizarChamados);
   }
 
   function mostrarMensagem(el, texto, isError) {
     if (!el) return;
+    if (msgTimers.has(el)) clearTimeout(msgTimers.get(el));
     el.textContent = texto;
     el.className = isError ? 'alert alert-error' : 'alert alert-success';
     el.style.display = 'block';
-    setTimeout(() => { el.style.display = 'none'; }, 4500);
+    msgTimers.set(el, setTimeout(() => { el.style.display = 'none'; }, 4500));
   }
 
   carregarDados();

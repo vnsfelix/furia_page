@@ -5,9 +5,9 @@
  * Lógica do formulário de solicitação de técnico presencial:
  * 1. Verifica autenticação e inicializa menu do usuário.
  * 2. Captura os campos: local, tipo de serviço, nível de urgência e descrição.
- * 3. Envia o chamado diretamente para o SQLite via API (/api/tickets).
- * 4. Envia notificação para o grupo do Telegram.
- * 5. Redireciona para a tela de confirmação (/enviados/index.html?id=...).
+ * 3. Envia o chamado para a API (/api/tickets); a notificação ao Telegram é
+ *    disparada pelo backend sem bloquear o envio.
+ * 4. Redireciona para a tela de confirmação (/enviados/index.html?id=...).
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -17,20 +17,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const form = document.getElementById('form-presencial');
   const messageEl = document.getElementById('formMessage');
-
-  // Função para enviar notificação para o Telegram (Chamado Presencial)
-  function notificarNovoChamadoTelegram(id, nome, local, tipoServico, urgencia) {
-    const token = '9165048331:AAEDm29bmRsvERxXbKPbTO7K91yB1o8XnA0';
-    const chatId = '-5397870012';
-
-    const msg = `🏃‍♂️ *NOVO CHAMADO PRESENCIAL*\n\n🎫 *Chamado:* #${id}\n👤 *Usuário:* ${nome}\n📍 *Local:* ${local}\n🛠️ *Serviço:* ${tipoServico}\n⚠️ *Urgência:* ${urgencia.toUpperCase()}`;
-
-    return fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text: msg, parse_mode: 'Markdown' })
-    }).catch((err) => console.error('Erro ao enviar notificação para o Telegram:', err));
-  }
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -52,10 +38,9 @@ document.addEventListener('DOMContentLoaded', () => {
       submitBtn.textContent = 'Enviando chamado...';
       esconderMensagem();
 
-      // Monta o chamado e envia para a tabela tickets no SQLite
       const ticketData = {
         userId: currentUser.id,
-        userName: currentUser.name,
+        userName: currentUser.name || currentUser.nome,
         userEmail: currentUser.email,
         tipo: 'presencial',
         titulo: `Atendimento Presencial - ${local.toUpperCase()} (${tipoServico})`,
@@ -67,11 +52,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const res = await Furia.api('/tickets', 'POST', ticketData);
 
-      // Envia a notificação para o grupo do Telegram antes de redirecionar
-      await notificarNovoChamadoTelegram(res.ticket.id, currentUser.name, local, tipoServico, urgencia);
-
       // Redireciona para a tela de confirmação com o ID do chamado
-      window.location.href = `../enviados/index.html?id=${res.ticket.id}`;
+      window.location.href = `../enviados/index.html?id=${encodeURIComponent(res.ticket.id)}`;
     } catch (err) {
       mostrarMensagem(err.message || 'Erro ao registrar chamado presencial.');
       submitBtn.disabled = false;

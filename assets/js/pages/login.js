@@ -50,6 +50,11 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    if (!Furia.isValidEmail(email)) {
+      mostrarMensagem('Informe um endereço de e-mail válido.');
+      return;
+    }
+
     try {
       submitBtn.disabled = true;
       submitBtn.textContent = 'Entrando...';
@@ -58,8 +63,8 @@ document.addEventListener('DOMContentLoaded', () => {
       // Envia os dados para a API do backend
       const res = await Furia.api('/auth/login', 'POST', { email, password, remember });
 
-      // Salva os dados do usuário autenticado na sessão
-      Furia.setUser(res.user, remember);
+      // Salva os dados do usuário autenticado e o token na sessão
+      Furia.setUser({ ...res.user, token: res.token }, remember);
 
       // Redireciona de acordo com o nível de acesso
       window.location.href = getRedirectUrl(res.user.role);

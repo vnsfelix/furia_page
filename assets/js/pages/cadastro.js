@@ -13,10 +13,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // Ativa o olho para mostrar/esconder senha nos dois campos
   Furia.setupPasswordToggle();
 
-  // Se já estiver logado, redireciona
+  // Se já estiver logado, redireciona de acordo com o perfil
   const user = Furia.getUser();
   if (user) {
-    window.location.replace(user.role === 'admin' ? './admin/index.html' : './inicial/index.html');
+    const target = user.role === 'admin'
+      ? './admin/index.html'
+      : (user.role === 'tecnico' ? './tecnico/index.html' : './inicial/index.html');
+    window.location.replace(target);
     return;
   }
 
@@ -35,6 +38,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // Validações básicas antes de enviar ao servidor
     if (!name || !email || !password || !confirmPassword) {
       mostrarMensagem('Preencha todos os campos para se cadastrar.');
+      return;
+    }
+
+    if (!Furia.isValidEmail(email)) {
+      mostrarMensagem('Informe um endereço de e-mail válido.');
       return;
     }
 
@@ -60,8 +68,8 @@ document.addEventListener('DOMContentLoaded', () => {
         password
       });
 
-      // Salva sessão do usuário recém-criado
-      Furia.setUser(res.user);
+      // Salva sessão do usuário recém-criado com token
+      Furia.setUser({ ...res.user, token: res.token });
 
       // Redireciona para o portal interno
       window.location.href = './inicial/index.html';

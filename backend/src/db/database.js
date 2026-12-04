@@ -91,7 +91,10 @@ export function comparePassword(inputPassword, storedValue) {
 }
 
 if (isUsingSupabase) {
-  supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+  const supabaseOptions = typeof globalThis.WebSocket === 'undefined'
+    ? { realtime: { transport: class NoopWebSocket {} } }
+    : {};
+  supabase = createClient(SUPABASE_URL, SUPABASE_KEY, supabaseOptions);
   console.log(`> Conectado ao Supabase: ${SUPABASE_URL}`);
 } else {
   // Fallback automático para SQLite nativo do Node.js
@@ -182,8 +185,44 @@ function formatUser(row) {
   };
 }
 
-function formatTicket(row) {
+function summarizeAttachment(anexo) {
+  if (!anexo) return null;
+  if (typeof anexo === 'object') {
+    const url = anexo.data || anexo.url || '';
+    const isImage = !!(anexo.type && anexo.type.startsWith('image/')) || String(url).startsWith('data:image');
+    return {
+      name: anexo.name || 'Anexo',
+      type: anexo.type || (isImage ? 'image/jpeg' : 'application/octet-stream'),
+      isImage,
+      hasData: Boolean(url)
+    };
+  }
+  const str = String(anexo).trim();
+  if (!str) return null;
+  if (str.startsWith('{')) {
+    try {
+      const obj = JSON.parse(str);
+      const url = obj.data || obj.url || '';
+      const isImage = !!(obj.type && obj.type.startsWith('image/')) || String(url).startsWith('data:image');
+      return {
+        name: obj.name || 'Anexo',
+        type: obj.type || (isImage ? 'image/jpeg' : 'application/octet-stream'),
+        isImage,
+        hasData: Boolean(url)
+      };
+    } catch {
+      return { name: 'Anexo', type: 'application/octet-stream', isImage: false, hasData: false };
+    }
+  }
+  if (str.startsWith('data:image')) {
+    return { name: 'Imagem anexada', type: 'image/jpeg', isImage: true, hasData: true };
+  }
+  return { name: str, type: 'application/octet-stream', isImage: false, hasData: false };
+}
+
+function formatTicket(row, { includeAttachmentData = true } = {}) {
   if (!row) return null;
+  const attachmentMeta = summarizeAttachment(row.anexo);
   return {
     id: row.id,
     userId: row.user_id,
@@ -199,7 +238,8 @@ function formatTicket(row) {
     tiposervico: row.tiposervico,
     descricao: row.descricao,
     urgencia: row.urgencia,
-    anexo: row.anexo,
+    anexo: includeAttachmentData ? row.anexo : attachmentMeta,
+    hasAttachment: Boolean(attachmentMeta && attachmentMeta.hasData),
     status: row.status,
     data: row.created_at,
     created_at: row.created_at
@@ -286,6 +326,10 @@ export const Database = {
       throw new Error('Nome e e-mail são obrigatórios.');
     }
 
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      throw new Error('Informe um endereço de e-mail válido.');
+    }
+
     const id = `usr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     const hashedPassword = hashPassword(rawPassword);
 
@@ -348,8 +392,9 @@ export const Database = {
 
   async deleteUser(id) {
     if (isUsingSupabase) {
-      const { error } = await supabase.from('users').delete().eq('id', id);
+      const { data, error } = await supabase.from('users').delete().eq('id', id).select('id');
       if (error) handleSupabaseError(error, 'deleteUser');
+      if (!data || data.length === 0) throw new Error('Usuário não encontrado.');
       return true;
     }
     const res = db.prepare('DELETE FROM users WHERE id = ?').run(id);
@@ -359,6 +404,7 @@ export const Database = {
 
   // --- CHAMADOS / TICKETS ---
   async findTickets(filter = {}) {
+    const includeAttachmentData = Boolean(filter.includeAttachmentData);
     if (isUsingSupabase) {
       let query = supabase.from('tickets').select('*');
       if (filter.userId) query = query.eq('user_id', filter.userId);
@@ -367,7 +413,7 @@ export const Database = {
 
       const { data, error } = await query;
       if (error) handleSupabaseError(error, 'findTickets');
-      return (data || []).map(formatTicket);
+      return (data || []).map((row) => formatTicket(row, { includeAttachmentData }));
     }
 
     let sql = 'SELECT * FROM tickets';
@@ -388,7 +434,7 @@ export const Database = {
     sql += ' ORDER BY created_at DESC';
 
     const rows = db.prepare(sql).all(...params);
-    return rows.map(formatTicket);
+    return rows.map((row) => formatTicket(row, { includeAttachmentData }));
   },
 
   async findTicketById(id) {
@@ -517,8 +563,9 @@ export const Database = {
 
   async deleteTicket(id) {
     if (isUsingSupabase) {
-      const { error } = await supabase.from('tickets').delete().eq('id', id);
+      const { data, error } = await supabase.from('tickets').delete().eq('id', id).select('id');
       if (error) handleSupabaseError(error, 'deleteTicket');
+      if (!data || data.length === 0) throw new Error('Chamado não encontrado.');
       return true;
     }
     const res = db.prepare('DELETE FROM tickets WHERE id = ?').run(id);

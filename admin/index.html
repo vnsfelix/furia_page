@@ -98,8 +98,16 @@
           </div>
 
           <div class="search-field">
-            <input id="requestSearch" type="search" placeholder="Buscar por título, autor, id...">
+            <input id="requestSearch" type="search" placeholder="Buscar por título, autor, id, local, categoria...">
           </div>
+        </div>
+
+        <!-- Filtros Rápidos de Status -->
+        <div class="filter-bar">
+          <button type="button" class="filter-chip active" data-filter="todos">Todos</button>
+          <button type="button" class="filter-chip" data-filter="Recebido">Recebidos</button>
+          <button type="button" class="filter-chip" data-filter="Em andamento">Em Andamento</button>
+          <button type="button" class="filter-chip" data-filter="Concluído">Concluídos</button>
         </div>
 
         <div id="adminMessage" class="alert alert-success" role="status" aria-live="polite"></div>
@@ -110,7 +118,7 @@
               <tr>
                 <th>Solicitação</th>
                 <th>Solicitante</th>
-                <th>Detalhes</th>
+                <th>Detalhes & Anexo</th>
                 <th>Data</th>
                 <th>Status</th>
                 <th>Ações</th>
@@ -158,9 +166,14 @@
             </select>
           </div>
 
-          <div class="form-group">
+          <div>
             <label for="newUserPassword">Senha inicial</label>
-            <input id="newUserPassword" type="password" name="password" minlength="6" autocomplete="new-password" required placeholder="Mínimo 6 caracteres">
+            <div class="input-password-wrapper">
+              <input id="newUserPassword" type="password" name="password" minlength="6" autocomplete="new-password" required placeholder="Mínimo 6 caracteres">
+              <button type="button" class="toggle-password-btn" data-target="newUserPassword" aria-label="Mostrar senha">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="eye-icon"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
           </div>
 
           <button class="btn" type="submit">+ Adicionar</button>

@@ -33,6 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let chamados = [];
   let statusFiltro = 'todos';
+  let msgTimer = null;
 
   // Carrega lista de todos os chamados da API do backend
   async function carregarChamados() {
@@ -133,15 +134,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const attachBox = document.createElement('div');
         attachBox.className = 'ticket-attachment-box';
 
-        if (anexo.url) {
-          if (anexo.isImage) {
+        if (anexo.url || anexo.hasData) {
+          if (anexo.isImage && anexo.url) {
             const thumb = document.createElement('img');
             thumb.src = anexo.url;
             thumb.alt = anexo.name;
             thumb.className = 'attachment-thumbnail-trigger';
             thumb.title = 'Clique para ampliar a imagem do problema';
             thumb.addEventListener('click', () => {
-              Furia.showAttachment(anexo, c.titulo, c.userName || c.user_name);
+              Furia.openTicketAttachment(c.id, c.titulo, c.userName || c.user_name, anexo);
             });
             attachBox.appendChild(thumb);
           }
@@ -149,9 +150,9 @@ document.addEventListener('DOMContentLoaded', () => {
           const btnView = document.createElement('button');
           btnView.type = 'button';
           btnView.className = 'btn-attachment-preview';
-          btnView.innerHTML = `${anexo.isImage ? 'Ver Imagem' : 'Baixar Anexo'} <span style="font-size: 0.72rem; opacity: 0.8">(${Furia.escape(anexo.name)})</span>`;
+          btnView.innerHTML = `${anexo.isImage ? '🖼️ Ver Imagem' : '📎 Baixar Anexo'} <span style="font-size: 0.72rem; opacity: 0.8">(${Furia.escape(anexo.name)})</span>`;
           btnView.addEventListener('click', () => {
-            Furia.showAttachment(anexo, c.titulo, c.userName || c.user_name);
+            Furia.openTicketAttachment(c.id, c.titulo, c.userName || c.user_name, anexo, btnView);
           });
           attachBox.appendChild(btnView);
         } else {
@@ -188,6 +189,9 @@ document.addEventListener('DOMContentLoaded', () => {
           c.status = novoStatus;
           select.dataset.status = novoStatus;
           atualizarMetricas();
+          if (statusFiltro !== 'todos') {
+            renderizarChamados();
+          }
           mostrarMensagem(`Status do chamado #${c.id} alterado para "${novoStatus}" com sucesso!`, false);
         } catch (err) {
           select.value = c.status;
@@ -198,14 +202,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // 6. Ações (Visualizar Imagem / Detalhes)
       const tdActions = document.createElement('td');
-      if (anexo && anexo.url) {
+      if (anexo && (anexo.url || anexo.hasData)) {
         const btnVer = document.createElement('button');
         btnVer.type = 'button';
         btnVer.className = 'btn-action-view';
         btnVer.textContent = anexo.isImage ? 'Ver Imagem' : 'Baixar Anexo';
         btnVer.title = 'Abrir imagem anexada do chamado';
         btnVer.addEventListener('click', () => {
-          Furia.showAttachment(anexo, c.titulo, c.userName || c.user_name);
+          Furia.openTicketAttachment(c.id, c.titulo, c.userName || c.user_name, anexo, btnVer);
         });
         tdActions.appendChild(btnVer);
       } else {
@@ -240,11 +244,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function mostrarMensagem(texto, isError = false) {
     if (!tecnicoMsgEl) return;
+    if (msgTimer) clearTimeout(msgTimer);
     tecnicoMsgEl.textContent = texto;
     tecnicoMsgEl.className = isError ? 'alert alert-error' : 'alert alert-success';
     tecnicoMsgEl.style.display = 'block';
 
-    setTimeout(() => {
+    msgTimer = setTimeout(() => {
       tecnicoMsgEl.style.display = 'none';
     }, 4500);
   }

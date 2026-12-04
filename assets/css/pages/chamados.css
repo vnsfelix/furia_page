@@ -6,8 +6,15 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
+  flex-wrap: wrap;
   gap: 16px;
   margin-bottom: 24px;
+}
+
+@media (max-width: 640px) {
+  .chamados-header-section {
+    align-items: flex-start;
+  }
 }
 
 .chamados-header-section h2 {

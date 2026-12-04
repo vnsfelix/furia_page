@@ -26,8 +26,8 @@ document.addEventListener('DOMContentLoaded', () => {
     listContainer.innerHTML = '<p class="chamados-empty">Carregando seus chamados do banco de dados...</p>';
 
     try {
-      // Se for admin, pode ver todos; se for funcionário, busca apenas os seus
-      const endpoint = user.role === 'admin' ? '/tickets' : `/tickets/user/${encodeURIComponent(user.id)}`;
+      // Busca apenas os chamados do usuário logado
+      const endpoint = `/tickets/user/${encodeURIComponent(user.id)}`;
       chamados = await Furia.api(endpoint);
       renderizarChamados();
     } catch (err) {
@@ -85,15 +85,15 @@ document.addEventListener('DOMContentLoaded', () => {
           attachBox.className = 'ticket-attachment-box';
           attachBox.style.marginBottom = '12px';
 
-          if (anexo.url) {
-            if (anexo.isImage) {
+          if (anexo.url || anexo.hasData) {
+            if (anexo.isImage && anexo.url) {
               const thumb = document.createElement('img');
               thumb.src = anexo.url;
               thumb.alt = anexo.name;
               thumb.className = 'attachment-thumbnail-trigger';
               thumb.title = 'Clique para ampliar a imagem';
               thumb.addEventListener('click', () => {
-                Furia.showAttachment(anexo, ticket.titulo, ticket.userName || ticket.user_name);
+                Furia.openTicketAttachment(ticket.id, ticket.titulo, ticket.userName || ticket.user_name, anexo);
               });
               attachBox.appendChild(thumb);
             }
@@ -103,7 +103,7 @@ document.addEventListener('DOMContentLoaded', () => {
             btnView.className = 'btn-attachment-preview';
             btnView.innerHTML = `${anexo.isImage ? '🖼️ Ver Imagem Anexada' : '📎 Baixar Anexo'} <span style="font-size: 0.72rem; opacity: 0.8">(${Furia.escape(anexo.name)})</span>`;
             btnView.addEventListener('click', () => {
-              Furia.showAttachment(anexo, ticket.titulo, ticket.userName || ticket.user_name);
+              Furia.openTicketAttachment(ticket.id, ticket.titulo, ticket.userName || ticket.user_name, anexo, btnView);
             });
             attachBox.appendChild(btnView);
           } else {

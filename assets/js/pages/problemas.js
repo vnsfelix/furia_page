@@ -4,10 +4,10 @@
  * ==============================================================================
  * Lógica do formulário de relato de falhas e problemas técnicos:
  * 1. Verifica autenticação e inicializa menu do usuário.
- * 2. Processa o anexo (imagem/captura de tela) para Base64 com compressão e pré-visualização.
- * 3. Envia o chamado e a imagem diretamente para o SQLite via API (/api/tickets).
- * 4. Envia uma notificação para o grupo do Telegram.
- * 5. Redireciona para a tela de confirmação (/enviados/index.html?id=...).
+ * 2. Comprime imagens rapidamente via Canvas + ObjectURL e valida tamanho/tipo.
+ * 3. Envia o chamado e o anexo para a API (/api/tickets); a notificação ao
+ *    Telegram é disparada pelo backend sem bloquear o usuário.
+ * 4. Redireciona para a tela de confirmação (/enviados/index.html?id=...).
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -18,15 +18,31 @@ document.addEventListener('DOMContentLoaded', () => {
   const form = document.getElementById('form-problema');
   const messageEl = document.getElementById('formMessage');
   const fileInput = document.getElementById('arquivos');
+  const fileBox = document.querySelector('.file-upload-box');
   const fileLabel = document.getElementById('fileLabel');
   const previewBox = document.getElementById('imagePreviewBox');
   const previewThumb = document.getElementById('imagePreviewThumb');
   const previewName = document.getElementById('imagePreviewName');
   const btnRemove = document.getElementById('btnRemoveAttachment');
+  const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
+
+  const MAX_ORIGINAL_BYTES = 10 * 1024 * 1024; // 10 MB antes da compressão
+  const MAX_FINAL_BASE64_BYTES = 3.5 * 1024 * 1024; // Respeita limite de 4.5 MB da Vercel
 
   let currentAttachment = null;
+  let isProcessingAttachment = false;
 
-  // Processa arquivo selecionado e converte para Base64
+  // Feedback visual ao arrastar arquivo sobre a área de upload
+  if (fileBox) {
+    ['dragenter', 'dragover'].forEach((evt) => {
+      fileBox.addEventListener(evt, () => fileBox.classList.add('drag-over'));
+    });
+    ['dragleave', 'drop'].forEach((evt) => {
+      fileBox.addEventListener(evt, () => fileBox.classList.remove('drag-over'));
+    });
+  }
+
+  // Processa arquivo selecionado e converte/comprime para Base64
   if (fileInput) {
     fileInput.addEventListener('change', async () => {
       const file = fileInput.files && fileInput.files[0];
@@ -35,16 +51,44 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
+      esconderMensagem();
+
+      if (file.size > MAX_ORIGINAL_BYTES) {
+        mostrarMensagem('O arquivo selecionado ultrapassa o limite máximo de 10 MB.');
+        limparAnexo();
+        return;
+      }
+
+      const isImage = Boolean(file.type && file.type.startsWith('image/'));
+      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+      if (!isImage && !isPdf) {
+        mostrarMensagem('Formato não suportado. Envie uma imagem (PNG, JPG, WEBP) ou PDF.');
+        limparAnexo();
+        return;
+      }
+
+      isProcessingAttachment = true;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Processando anexo...';
+      }
       if (fileLabel) {
         fileLabel.textContent = `Processando: ${file.name}...`;
       }
 
       try {
-        const base64Data = await processarArquivo(file);
+        const processed = await processarArquivo(file, isImage);
+
+        if (processed.data.length > MAX_FINAL_BASE64_BYTES) {
+          mostrarMensagem('O arquivo final ficou muito grande para envio (limite ~3 MB para PDF). Reduza o tamanho e tente novamente.');
+          limparAnexo();
+          return;
+        }
+
         currentAttachment = {
           name: file.name,
-          type: file.type || 'image/png',
-          data: base64Data
+          type: processed.type,
+          data: processed.data
         };
 
         if (fileLabel) {
@@ -52,13 +96,26 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (previewBox && previewThumb && previewName) {
-          previewThumb.src = base64Data;
-          previewName.textContent = `${file.name} (${Math.round(file.size / 1024)} KB)`;
+          const finalKb = Math.max(1, Math.round((processed.data.length * 0.75) / 1024));
+          if (isImage) {
+            previewThumb.src = processed.data;
+            previewThumb.style.display = 'block';
+          } else {
+            previewThumb.src = '../assets/img/icon_pasta.png';
+            previewThumb.style.display = 'block';
+          }
+          previewName.textContent = `${file.name} (${finalKb} KB)`;
           previewBox.style.display = 'flex';
         }
-      } catch (err) {
-        mostrarMensagem('Falha ao processar o anexo selecionado. Tente uma imagem em JPG ou PNG.');
+      } catch {
+        mostrarMensagem('Falha ao processar o anexo selecionado. Tente uma imagem em JPG, PNG ou PDF.');
         limparAnexo();
+      } finally {
+        isProcessingAttachment = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Enviar Solicitação';
+        }
       }
     });
   }
@@ -78,75 +135,82 @@ document.addEventListener('DOMContentLoaded', () => {
     if (previewName) previewName.textContent = '';
   }
 
-  // Comprime imagens muito grandes para envio rápido e seguro
-  function processarArquivo(file) {
+  // Comprime imagens rapidamente via ObjectURL + Canvas (sempre otimiza para envio leve)
+  function processarArquivo(file, isImage) {
+    if (!isImage) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Erro ao ler arquivo'));
+        reader.onload = () => resolve({
+          data: reader.result,
+          type: file.type || 'application/pdf'
+        });
+        reader.readAsDataURL(file);
+      });
+    }
+
     return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onerror = () => reject(new Error('Erro ao ler arquivo'));
-      reader.onload = () => {
-        const result = reader.result;
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
 
-        // Se for imagem, redimensiona se passar de 1600px para economizar espaço
-        if (file.type && file.type.startsWith('image/')) {
-          const img = new Image();
-          img.onerror = () => resolve(result); // fallback pro base64 puro
-          img.onload = () => {
-            const maxDim = 1600;
-            let { width, height } = img;
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        // Fallback para DataURL original caso o navegador não decodifique no canvas
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Erro ao ler imagem'));
+        reader.onload = () => resolve({ data: reader.result, type: file.type || 'image/png' });
+        reader.readAsDataURL(file);
+      };
 
-            if (width > maxDim || height > maxDim) {
-              if (width > height) {
-                height = Math.round((height * maxDim) / width);
-                width = maxDim;
-              } else {
-                width = Math.round((width * maxDim) / height);
-                height = maxDim;
-              }
+      img.onload = () => {
+        try {
+          const maxDim = 1280;
+          let { width, height } = img;
 
-              const canvas = document.createElement('canvas');
-              canvas.width = width;
-              canvas.height = height;
-              const ctx = canvas.getContext('2d');
-              ctx.drawImage(img, 0, 0, width, height);
-
-              // Salva em JPEG com qualidade 0.85
-              resolve(canvas.toDataURL('image/jpeg', 0.85));
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
             } else {
-              resolve(result);
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
             }
-          };
-          img.src = result;
-        } else {
-          resolve(result);
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, width, height);
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const compressed = canvas.toDataURL('image/jpeg', 0.78);
+          URL.revokeObjectURL(objectUrl);
+          resolve({ data: compressed, type: 'image/jpeg' });
+        } catch (err) {
+          URL.revokeObjectURL(objectUrl);
+          reject(err);
         }
       };
-      reader.readAsDataURL(file);
+
+      img.src = objectUrl;
     });
-  }
-
-  // Função para enviar notificação para o Telegram
-  function notificarNovoChamadoTelegram(id, nome, titulo, urgencia, categoria) {
-    const token = '9165048331:AAEDm29bmRsvERxXbKPbTO7K91yB1o8XnA0';
-    const chatId = '-5397870012';
-
-    const msg = `🚨 *NOVO PROBLEMA RELATADO*\n\n🎫 *Chamado:* #${id}\n👤 *Usuário:* ${nome}\n📌 *Assunto:* ${titulo}\n📂 *Categoria:* ${categoria}\n⚠️ *Urgência:* ${urgencia.toUpperCase()}`;
-
-    return fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text: msg, parse_mode: 'Markdown' })
-    }).catch((err) => console.error('Erro ao enviar notificação para o Telegram:', err));
   }
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+
+    if (isProcessingAttachment) {
+      mostrarMensagem('Aguarde o processamento do anexo terminar antes de enviar.');
+      return;
+    }
 
     const currentUser = Furia.getUser();
     const categoria = document.getElementById('categoria').value;
     const urgencia = document.getElementById('urgencia').value;
     const titulo = document.getElementById('titulo').value.trim();
     const descricao = document.getElementById('descricao').value.trim();
-    const submitBtn = form.querySelector('button[type="submit"]');
 
     if (!categoria || !titulo || !descricao) {
       mostrarMensagem('Preencha a categoria, o título e a descrição do problema.');
@@ -154,34 +218,34 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     try {
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Enviando chamado...';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Enviando chamado...';
+      }
       esconderMensagem();
 
-      // Monta os dados do chamado com anexo completo para o SQLite
       const ticketData = {
         userId: currentUser.id,
-        userName: currentUser.name,
+        userName: currentUser.name || currentUser.nome,
         userEmail: currentUser.email,
         tipo: 'problemas',
         titulo,
         categoria,
         urgencia,
         descricao,
-        anexo: currentAttachment // Salva objeto com Base64 Data URL
+        anexo: currentAttachment
       };
 
       const res = await Furia.api('/tickets', 'POST', ticketData);
 
-      // Envia a notificação para o grupo do Telegram antes de redirecionar
-      await notificarNovoChamadoTelegram(res.ticket.id, currentUser.name, titulo, urgencia, categoria);
-
-      // Redireciona para a tela de confirmação com o ID gerado
-      window.location.href = `../enviados/index.html?id=${res.ticket.id}`;
+      // Redireciona imediatamente para a tela de confirmação com o ID gerado
+      window.location.href = `../enviados/index.html?id=${encodeURIComponent(res.ticket.id)}`;
     } catch (err) {
       mostrarMensagem(err.message || 'Erro ao registrar chamado de problema.');
-      submitBtn.disabled = false;
-      submitBtn.textContent = 'Enviar Solicitação';
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Enviar Solicitação';
+      }
     }
   });
 

@@ -77,9 +77,10 @@
   text-align: center;
 }
 
-.file-upload-box:hover {
+.file-upload-box:hover,
+.file-upload-box.drag-over {
   border-color: var(--accent);
-  background: rgba(212, 255, 63, 0.04);
+  background: rgba(212, 255, 63, 0.08);
 }
 
 .file-upload-box input[type="file"] {
@@ -95,6 +96,12 @@
   font-size: 1.8rem;
   color: var(--accent);
   margin-bottom: 6px;
+}
+
+.file-upload-icon img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
 }
 
 

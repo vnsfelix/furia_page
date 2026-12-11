@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guia do Frontend — FURIA</title>
+  <link rel="icon" href="../assets/img/logo-furia.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./guia.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="../index.html">
+      <img src="../assets/img/logo-furia.png" alt="FURIA">
+      <span>FURIA DOCS</span>
+    </a>
+
+    <div class="doc-switch">
+      <a href="./guia-frontend.html" class="active">Frontend</a>
+      <a href="./guia-backend.html">Backend</a>
+    </div>
+
+    <div>
+      <div class="nav-group-title">Navegação por Nível</div>
+      <ul class="toc">
+        <li><a href="#visao"><span class="dot n1"></span>Visão Geral</a></li>
+        <li><a href="#nivel-1"><span class="dot n1"></span>Nível 1 · Telas Básicas</a></li>
+        <li><a href="#nivel-2"><span class="dot n2"></span>Nível 2 · Visual e CSS</a></li>
+        <li><a href="#nivel-3"><span class="dot n3"></span>Nível 3 · Menus e Formulários</a></li>
+        <li><a href="#nivel-4"><span class="dot n4"></span>Nível 4 · API, Filtros e Painéis</a></li>
+        <li><a href="#nivel-5"><span class="dot n5"></span>Nível 5 · Imagens e Segurança</a></li>
+      </ul>
+    </div>
+
+    <button class="btn-print" onclick="window.print()">🖨️ Salvar em PDF</button>
+  </aside>
+
+  <main class="content">
+    <header class="hero" id="visao">
+      <span class="hero-tag">Documentação Visual · Parte 1</span>
+      <h1>Guia Completo do Frontend</h1>
+      <p>Explicação simples e direta de todas as 11 telas do FURIA, organizada do mais fácil ao mais difícil, com prints reais e uma frase pronta para apresentar na banca.</p>
+
+      <div class="flow">
+        <div class="flow-step">
+          <strong>1. Entrada</strong>
+          <span>Login e Cadastro</span>
+        </div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step">
+          <strong>2. Funcionário</strong>
+          <span>Início, Chamados e Conta</span>
+        </div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step">
+          <strong>3. Suporte</strong>
+          <span>Painel Técnico</span>
+        </div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step">
+          <strong>4. Gestão</strong>
+          <span>Painel Admin</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- NÍVEL 1 -->
+    <section class="level-section" id="nivel-1">
+      <div class="level-header">
+        <span class="level-badge n1">Nível 1 · Mais Fácil</span>
+        <h2>Telas de Entrada e Retorno</h2>
+      </div>
+
+      <article class="card">
+        <div class="card-top">
+          <h3>1. Tela de Login</h3>
+          <span class="file-pill">index.html · login.js</span>
+        </div>
+        <p>É a porta de entrada do sistema. Recebe e-mail e senha, verifica no servidor e leva cada pessoa para a tela do seu cargo.</p>
+        <figure class="shot">
+          <img src="./prints/01-login.png" alt="Tela de Login">
+          <figcaption>Tela inicial de acesso com opção de mostrar senha e "Lembrar de mim".</figcaption>
+        </figure>
+        <ul class="clean-list">
+          <li><strong>Centralização:</strong> o cartão fica no meio da tela em qualquer monitor usando Flexbox.</li>
+          <li><strong>Lembrar de mim:</strong> se marcado, salva o login de forma fixa no navegador (localStorage); se desmarcado, sai ao fechar a aba (sessionStorage).</li>
+          <li><strong>Alerta inteligente:</strong> a caixa de erro só aparece quando algo dá errado ou quando alguém tenta abrir uma tela privada sem estar logado.</li>
+        </ul>
+        <div class="pitch">
+          <span class="pitch-label">🗣️ Como explicar pro professor</span>
+          <p>"O login confere se os campos estão preenchidos, envia para o servidor validar e redireciona o usuário conforme o perfil dele: funcionário, técnico ou admin."</p>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-top">
+          <h3>2. Tela de Cadastro</h3>
+          <span class="file-pill">cadastro.html · cadastro.js</span>
+        </div>
+        <p>Permite que novos colaboradores criem sua própria conta com o mesmo visual da tela de Login.</p>
+        <figure class="shot">
+          <img src="./prints/02-cadastro.png" alt="Tela de Cadastro">
+          <figcaption>Formulário de cadastro com validação de e-mail e confirmação de senha.</figcaption>
+        </figure>
+        <ul class="clean-list">
+          <li><strong>Validação antes de enviar:</strong> checa se tudo foi preenchido, se o e-mail é válido, se as duas senhas batem e se têm no mínimo 6 caracteres.</li>
+          <li><strong>Entrada imediata:</strong> toda conta nova nasce como Funcionário e já entra logada direto na Tela Inicial.</li>
+        </ul>
+        <div class="pitch">
+          <span class="pitch-label">🗣️ Como explicar pro professor</span>
+          <p>"Validamos nome, e-mail e senha no próprio navegador antes de enviar pro banco, evitando requisições desnecessárias."</p>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-top">
+          <h3>3. Telas de Confirmação e Aviso de Erro</h3>
+          <span class="file-pill">enviados · errado</span>
+        </div>
+        <p>Dão um retorno claro para o usuário depois de abrir um chamado ou se acontecer algum imprevisto.</p>
+        <div class="shot-grid">
+          <figure class="shot">
+            <img src="./prints/10-enviados.png" alt="Tela de Confirmação">
+            <figcaption>Confirmação mostrando o protocolo gerado.</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="./prints/11-errado.png" alt="Tela de Erro">
+            <figcaption>Tela de aviso com botões para voltar.</figcaption>
+          </figure>
+        </div>
+        <ul class="clean-list">
+          <li><strong>Leitura da URL:</strong> a tela de confirmação pega o número do chamado direto do endereço da página e exibe na etiqueta verde.</li>
+          <li><strong>Aviso limpo:</strong> a tela de erro exibe uma mensagem amigável e esconde o ícone do perfil se o usuário não estiver logado.</li>
+        </ul>
+        <div class="pitch">
+          <span class="pitch-label">🗣️ Como explicar pro professor</span>
+          <p>"Usamos essas telas de feedback para o usuário sempre saber o número do chamado que abriu e conseguir voltar facilmente."</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- NÍVEL 2 -->
+    <section class="level-section" id="nivel-2">
+      <div class="level-header">
+        <span class="level-badge n2">Nível 2 · Visual</span>
+        <h2>CSS Padronizado e Tela Inicial</h2>
+      </div>
+
+      <article class="card">
+        <div class="card-top">
+          <h3>Como o visual foi organizado em 3 camadas</h3>
+          <span class="file-pill">base.css · components.css · pages/</span>
+        </div>
+        <p>Para não repetir código de cor e botão em 11 arquivos diferentes, separamos o CSS em três partes:</p>
+        <ul class="clean-list">
+          <li><strong>Base:</strong> guarda a paleta de cores (fundo escuro, verde-limão da FURIA, vermelho de erro, verde de sucesso) e a fonte Poppins.</li>
+          <li><strong>Componentes:</strong> estiliza tudo o que é igual em todas as páginas — topo, menu do avatar, botões, campos, alertas e etiquetas de status.</li>
+          <li><strong>Páginas:</strong> guarda apenas o layout exclusivo de cada tela.</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <div class="card-top">
+          <h3>4. Tela Inicial (Central de Atendimento)</h3>
+          <span class="file-pill">inicial/index.html · inicial.js</span>
+        </div>
+        <p>É o painel principal do colaborador, onde ele escolhe que tipo de suporte precisa.</p>
+        <figure class="shot">
+          <img src="./prints/03-inicial.png" alt="Tela Inicial">
+          <figcaption>Tela inicial personalizada com o nome do usuário e os dois serviços.</figcaption>
+        </figure>
+        <ul class="clean-list">
+          <li><strong>Saudação dinâmica:</strong> lê o nome do usuário logado e mostra apenas o primeiro nome no título.</li>
+          <li><strong>Grade responsiva:</strong> os 2 cards ficam lado a lado no computador e um embaixo do outro no celular usando CSS Grid.</li>
+          <li><strong>Aviso de permissão:</strong> se um funcionário tentar acessar o painel Admin pela URL, volta para cá com um aviso claro de acesso negado.</li>
+        </ul>
+        <div class="pitch">
+          <span class="pitch-label">🗣️ Como explicar pro professor</span>
+          <p>"Organizamos o CSS em base, componentes e páginas para manter o mesmo padrão visual em todo o site e facilitar a manutenção."</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- NÍVEL 3 -->
+    <section class="level-section" id="nivel-3">
+      <div class="level-header">
+        <span class="level-badge n3">Nível 3 · Interatividade</span>
+        <h2>Menus Dinâmicos, Formulários e Perfil</h2>
+      </div>
+
+      <article class="card">
+        <div class="card-top">
+          <h3>Funções compartilhadas no site inteiro</h3>
+          <span class="file-pill">app.js</span>
+        </div>
+        <ul class="clean-list">
+          <li><strong>Menu do avatar:</strong> monta os links automaticamente conforme o cargo — Admin vê tudo, Técnico vê o Painel Técnico e Funcionário vê a área padrão. Fecha ao clicar fora ou apertar ESC.</li>
+          <li><strong>Olhinho da senha:</strong> presente no Login, Cadastro e Admin; alterna o campo entre senha escondida e texto visível.</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <div class="card-top">
+          <h3>5. Atendimento Presencial</h3>
+          <span class="file-pill">presencial/index.html · presencial.js</span>
+        </div>
+        <p>Formulário para chamar um técnico até algum ambiente físico da FURIA (Estúdio, Recepção, Sala de Reuniões, etc.).</p>
+        <figure class="shot">
+          <img src="./prints/05-presencial.png" alt="Atendimento Presencial">
+          <figcaption>Formulário de solicitação de visita técnica no local.</figcaption>
+        </figure>
+        <ul class="clean-list">
+          <li><strong>Sem recarregar a página:</strong> intercepta o envio do formulário com JavaScript, valida os campos e manda os dados em JSON para o servidor.</li>
+          <li><strong>Botão protegido:</strong> trava o botão durante o envio ("Enviando chamado...") para evitar criar o mesmo chamado duas vezes.</li>
+        </ul>
+        <div class="pitch">
+          <span class="pitch-label">🗣️ Como explicar pro professor</span>
+          <p>"Capturamos os campos do formulário em JavaScript, travamos o botão durante o envio para evitar duplicidade e redirecionamos para a confirmação com o ID gerado."</p>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-top">
+          <h3>6. Minha Conta (Perfil)</h3>
+          <span class="file-pill">conta/index.html · conta.js</span>
+        </div>
+        <p>Permite ao usuário consultar seus dados e atualizar nome e departamento.</p>
+        <figure class="shot">
+          <img src="./prints/07-conta.png" alt="Minha Conta">
+          <figcaption>Tela de perfil com modo leitura e modo edição.</figcaption>
+        </figure>
+        <ul class="clean-list">
+          <li><strong>Avatar automático:</strong> exibe a primeira letra do nome da pessoa no círculo verde.</li>
+          <li><strong>Modo leitura e edição:</strong> os campos começam travados. Ao clicar em "Editar perfil", libera apenas Nome e Setor (e-mail e cargo ficam protegidos).</li>
+          <li><strong>Atualização na hora:</strong> ao salvar, atualiza no banco, na sessão e já troca o nome dentro do menu do topo imediatamente.</li>
+        </ul>
+        <div class="pitch">
+          <span class="pitch-label">🗣️ Como explicar pro professor</span>
+          <p>"A tela de perfil bloqueia a edição acidental, libera só os campos permitidos e mantém a sessão sincronizada com o banco ao salvar."</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- NÍVEL 4 -->
+    <section class="level-section" id="nivel-4">
+      <div class="level-header">
+        <span class="level-badge n4">Nível 4 · Intermediário</span>
+        <h2>Conexão com a API, Filtros e Painéis</h2>
+      </div>
+
+      <article class="card">
+        <div class="card-top">
+          <h3>7. Meus Chamados</h3>
+          <span class="file-pill">chamados/index.html · chamados.js</span>
+        </div>
+        <p>Mostra o histórico de todos os chamados abertos pelo usuário logado com filtro rápido por status.</p>
+        <figure class="shot">
+          <img src="./prints/06-chamados.png" alt="Meus Chamados">
+          <figcaption>Histórico individual com filtros de status no topo.</figcaption>
+        </figure>
+        <ul class="clean-list">
+          <li><strong>Filtro instantâneo:</strong> busca os chamados uma vez no servidor e filtra direto na memória do navegador ao clicar em Todos, Recebidos, Em andamento ou Concluídos.</li>
+          <li><strong>Etiquetas coloridas:</strong> destaca visualmente o status do chamado e marca em vermelho quando a urgência é Alta.</li>
+        </ul>
+        <div class="pitch">
+          <span class="pitch-label">🗣️ Como explicar pro professor</span>
+          <p>"Os chamados são buscados na API já filtrados pelo ID do usuário, e os botões de status filtram o array em memória sem precisar consultar o banco de novo."</p>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-top">
+          <h3>8. Painel do Técnico</h3>
+          <span class="file-pill">tecnico/index.html · tecnico.js</span>
+        </div>
+        <p>Área operacional para técnicos e administradores acompanharem toda a fila de suporte em tempo real.</p>
+        <figure class="shot">
+          <img src="./prints/08-tecnico.png" alt="Painel do Técnico">
+          <figcaption>Painel operacional com contadores, busca, filtros e troca de status.</figcaption>
+        </figure>
+        <ul class="clean-list">
+          <li><strong>Contadores automáticos:</strong> calcula Total, Em Aberto e Concluídos e atualiza na hora quando um status muda.</li>
+          <li><strong>Busca + filtro juntos:</strong> pesquisa por título, nome, ID, local ou categoria respeitando o filtro de status selecionado.</li>
+          <li><strong>Troca de status na tabela:</strong> o seletor muda de cor conforme o status e salva direto no banco; se der erro, volta para o status anterior.</li>
+        </ul>
+        <div class="pitch">
+          <span class="pitch-label">🗣️ Como explicar pro professor</span>
+          <p>"O técnico consegue buscar, filtrar, ver os anexos e alterar o status dos chamados direto na tabela, atualizando os indicadores em tempo real."</p>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-top">
+          <h3>9. Painel Administrativo</h3>
+          <span class="file-pill">admin/index.html · admin.js</span>
+        </div>
+        <p>Painel exclusivo do administrador, reunindo gestão completa de chamados e controle de todos os usuários.</p>
+        <figure class="shot">
+          <img src="./prints/09-admin.png" alt="Painel Administrativo">
+          <figcaption>Painel administrativo com gestão de tickets e cadastro/edição de equipe.</figcaption>
+        </figure>
+        <ul class="clean-list">
+          <li><strong>Gestão de chamados:</strong> além de tudo o que o técnico faz, o admin pode excluir chamados com confirmação.</li>
+          <li><strong>CRUD de equipe:</strong> permite cadastrar novos membros escolhendo setor, cargo e senha inicial, editar setor/cargo e remover contas.</li>
+          <li><strong>Proteção contra auto-bloqueio:</strong> o admin não consegue excluir nem rebaixar a própria conta que está usando.</li>
+        </ul>
+        <div class="pitch">
+          <span class="pitch-label">🗣️ Como explicar pro professor</span>
+          <p>"O painel admin centraliza a gestão de tickets e o controle de acessos da equipe, com trava para o administrador não se remover do sistema."</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- NÍVEL 5 -->
+    <section class="level-section" id="nivel-5">
+      <div class="level-header">
+        <span class="level-badge n5">Nível 5 · Mais Avançado</span>
+        <h2>Upload Rápido de Imagens e Segurança na Tela</h2>
+      </div>
+
+      <article class="card">
+        <div class="card-top">
+          <h3>10. Relatar Problema e Compressão de Imagem</h3>
+          <span class="file-pill">problemas/index.html · problemas.js</span>
+        </div>
+        <p>É a tela mais completa do frontend porque permite anexar prints de erro ou PDFs de forma super rápida.</p>
+        <figure class="shot">
+          <img src="./prints/04-problemas.png" alt="Relatar Problema">
+          <figcaption>Formulário de relato técnico com caixa de upload por clique ou arrastar e soltar.</figcaption>
+        </figure>
+        <ul class="clean-list">
+          <li><strong>Por que antes era lento?</strong> Um print PNG grande (4 MB) virava um texto gigante na hora de enviar, travando o site.</li>
+          <li><strong>Como ficou rápido:</strong> antes de enviar, o navegador redimensiona a imagem invisivelmente num Canvas para no máximo 1280px e converte para JPEG leve (~120 KB).</li>
+          <li><strong>Validações e prévia:</strong> aceita imagens e PDFs até 10 MB, trava o botão enquanto processa e mostra miniatura da imagem (ou ícone de arquivo se for PDF) com opção de remover.</li>
+        </ul>
+        <div class="pitch">
+          <span class="pitch-label">🗣️ Como explicar pro professor</span>
+          <p>"Para resolver a lentidão no anexo, comprimimos a imagem no próprio navegador usando Canvas antes do envio — reduzindo arquivos de vários megas para cerca de 120 KB."</p>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-top">
+          <h3>Visualização Sob Demanda e Proteção contra Injeção de Código</h3>
+          <span class="file-pill">app.js</span>
+        </div>
+        <ul class="clean-list">
+          <li><strong>Carregamento sob demanda:</strong> nas listas de chamados, o site não baixa todas as imagens de uma vez. Ele mostra só o botão "Ver Imagem" e baixa a foto apenas quando alguém clica, guardando em cache para abrir instantaneamente na segunda vez.</li>
+          <li><strong>Modal em tela cheia:</strong> exibe a foto ampliada com botão de download direto e fecha clicando fora ou apertando ESC.</li>
+          <li><strong>Proteção contra XSS:</strong> todo texto digitado pelo usuário passa por uma função de limpeza antes de aparecer na tela, impedindo que alguém injete tags HTML ou scripts maliciosos.</li>
+        </ul>
+        <div class="pitch">
+          <span class="pitch-label">🗣️ Como explicar pro professor</span>
+          <p>"Carregamos a imagem completa só sob demanda com cache no navegador para as listas abrirem rápido, e escapamos todos os textos para evitar ataques XSS."</p>
+        </div>
+      </article>
+    </section>
+  </main>
+</body>
+</html>
